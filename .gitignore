@@ -26,5 +26,18 @@ Thumbs.db
 # Vercel
 .vercel/
 
-# Pickle files (optional - include if you don't want them in git)
-# *.pkl
+node_modules/
+.next/
+.env.*
+!.env.example
+movie_pickles.zip
+backend/build/.cache/
+backend/build/staging*/
+
+# Generated test and evaluation results
+backend/test-results/
+backend/evaluation/catalog-check-*.md
+backend/evaluation/review_pool.csv
+backend/evaluation/scenarios.json
+frontend/test-results/
+frontend/playwright-report/

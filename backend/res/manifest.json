@@ -1,0 +1,64 @@
+{
+  "schema": 2,
+  "built": "2026-12-14",
+  "version": "6cc93b889eed",
+  "source": "csv",
+  "mood_model": "TF-IDF + genre rules + intensity",
+  "rows": 100000,
+  "verified": 100000,
+  "moods": [
+    "comfort",
+    "laughter",
+    "inspiration",
+    "excitement",
+    "mind_bending",
+    "romance",
+    "escapism",
+    "relaxation",
+    "emotional",
+    "fear"
+  ],
+  "genres": [
+    28,
+    12,
+    16,
+    35,
+    80,
+    99,
+    18,
+    10751,
+    14,
+    36,
+    27,
+    10402,
+    9648,
+    10749,
+    878,
+    10770,
+    53,
+    10752,
+    37
+  ],
+  "weights": {
+    "reference": {
+      "mood": 35,
+      "story": 25,
+      "genre": 15,
+      "quality": 10,
+      "personal": 10,
+      "novelty": 5
+    },
+    "solo": {
+      "mood": 50,
+      "genre": 20,
+      "quality": 15,
+      "personal": 10,
+      "novelty": 5
+    }
+  },
+  "checksums": {
+    "catalog.sqlite": "28ae86068da067cf6cbe4d7ee9fbad608f118599999d9c0b8831775c13fb639a",
+    "features.npz": "6f9d18767b3c065b1fe479c9be9ea16efdd12203a41ec4348ad46f4158c70c0d",
+    "tfidf_matrix.npz": "b963fccf618e41d2533cb08824d255ceb6db26fe1e8c249f4ac1253c7c5d9d56"
+  }
+}

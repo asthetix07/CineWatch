@@ -1,7 +1,0 @@
-fastapi==0.135.2
-uvicorn==0.42.0
-pandas==2.3.3
-numpy==2.4.3
-scipy==1.17.1
-httpx==0.28.1
-python-dotenv==1.2.2

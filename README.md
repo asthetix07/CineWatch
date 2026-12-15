@@ -1,262 +1,149 @@
-<p align="center">
-  <h1 align="center">🎬 Cinewatch</h1>
-  <p align="center">
-    A full-stack movie recommendation engine powered by <strong>FastAPI</strong>, <strong>Streamlit</strong>, and <strong>TF-IDF</strong> content-based filtering — enriched with live data from the <strong>TMDB API</strong>.
-  </p>
-  <p align="center">
-    <a href="https://cinewatch-vercel.streamlit.app/"><img src="https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" alt="Live Demo"/></a>
-    <a href="#features"><img src="https://img.shields.io/badge/Features-✨-blueviolet?style=for-the-badge" alt="Features"/></a>
-    <a href="#tech-stack"><img src="https://img.shields.io/badge/Stack-FastAPI%20%2B%20Streamlit-009688?style=for-the-badge" alt="Tech Stack"/></a>
-    <a href="#docker"><img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white" alt="Docker"/></a>
-    <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python"/></a>
-  </p>
-  <p align="center">
-    🔗 <strong>Live Demo:</strong> <a href="https://cinewatch-vercel.streamlit.app/">CineMatch — AI Movie Recommendations · Streamlit</a>
-  </p>
-</p>
+# Cinewatch
 
----
+Cinewatch pairs a Next.js movie browser with FastAPI. Pick an experience, add constraints and an optional reference film, then compare mood, story and hybrid rankings. **No local LLM, model server, GPU, hosted database or OpenRouter account is needed for the local experience.**
 
-## 📖 Overview
+The bundled CSV catalog covers **100,000** releases with verified TMDB IDs, metadata and TF-IDF story vectors. The 1984 and 2021 releases of Dune, for example, have independent IDs and vectors.
 
-This project is a **content-based movie recommendation system** that combines:
+## Run locally
 
-- **TF-IDF (Term Frequency–Inverse Document Frequency)** cosine similarity on a local movie dataset for intelligent recommendations.
-- **TMDB API** integration for real-time movie metadata, posters, trending feeds, and genre-based discovery.
-- A **FastAPI** backend serving RESTful endpoints.
-- A **Streamlit** frontend providing an interactive, poster-rich UI.
+Use Python 3.12 and Node.js 22+. Run in separate terminals from the repository root. The four runtime artifacts are included in `backend/res`. No training or catalog download is required.
 
-> Search for any movie → get detailed info → receive personalized recommendations powered by both content similarity and genre matching.
-
-> 🚀 **Try it now:** [CineMatch — AI Movie Recommendations · Streamlit](https://cinewatch-vercel.streamlit.app/)
-
----
-
-## ✨ Features
-
-| Feature | Description |
-|---|---|
-| 🔍 **Smart Search** | Keyword-based movie search with autocomplete suggestions via TMDB |
-| 🧠 **TF-IDF Recommendations** | Content-based similarity recommendations using cosine similarity on TF-IDF vectors |
-| 🎭 **Genre Recommendations** | Discover popular movies in the same genre via TMDB's discover API |
-| 🏠 **Home Feed** | Browse trending, popular, top-rated, upcoming, and now-playing movies |
-| 📄 **Movie Details** | Full movie details including overview, genres, release date, poster & backdrop |
-| ⚡ **Async API** | Fully asynchronous FastAPI backend with `httpx` for non-blocking TMDB calls |
-
----
-
-## 🏗️ Architecture
-
-```
-┌──────────────────────┐         ┌──────────────────────┐
-│                      │  HTTP   │                      │
-│   Streamlit UI       │────────▶│   FastAPI Backend     │
-│   (app.py :8501)     │◀────────│   (main.py :8000)     │
-│                      │         │                      │
-└──────────────────────┘         └────────┬─────────────┘
-                                          │
-                              ┌───────────┼───────────┐
-                              ▼           ▼           ▼
-                        ┌──────────┐ ┌─────────┐ ┌────────┐
-                        │ TMDB API │ │ TF-IDF  │ │ Pickle │
-                        │ (live)   │ │ Matrix  │ │ Data   │
-                        └──────────┘ └─────────┘ └────────┘
-```
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology |
-|---|---|
-| **Backend** | [FastAPI](https://fastapi.tiangolo.com/) + [Uvicorn](https://www.uvicorn.org/) |
-| **Frontend** | [Streamlit](https://streamlit.io/) |
-| **ML/NLP** | [scikit-learn](https://scikit-learn.org/) (TF-IDF Vectorizer + Cosine Similarity) |
-| **Data** | [Pandas](https://pandas.pydata.org/) + [NumPy](https://numpy.org/) + [SciPy](https://scipy.org/) |
-| **HTTP Client** | [httpx](https://www.python-httpx.org/) (async) |
-| **External API** | [TMDB API v3](https://developer.themoviedb.org/docs) |
-| **Containerization** | [Docker](https://www.docker.com/) + [Supervisor](http://supervisord.org/) |
-| **Language** | Python 3.11+ |
-
----
-
-## 📂 Project Structure
-
-```
-Cinewatch/
-├── main.py               # FastAPI backend — API routes & TF-IDF logic
-├── app.py                # Streamlit frontend — interactive UI
-├── movies.ipynb          # Jupyter notebook — data preprocessing & model training
-├── requirements.txt      # Python dependencies
-├── Dockerfile            # Multi-service Docker image
-├── supervisord.conf      # Supervisor config (runs FastAPI + Streamlit)
-├── .env                  # Environment variables (TMDB_API_KEY)
-├── .gitignore            # Git ignore rules
-├── .dockerignore         # Docker build ignore rules
-├── df.pkl                # Preprocessed movie DataFrame
-├── indices.pkl           # Title-to-index mapping
-├── tfidf.pkl             # Fitted TF-IDF Vectorizer
-└── tfidf_matrix.pkl      # Precomputed TF-IDF sparse matrix
-```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **Python 3.11+**
-- **TMDB API Key** — Get one for free at [themoviedb.org](https://www.themoviedb.org/settings/api)
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/<your-username>/Cinewatch.git
-cd Cinewatch
-```
-
-### 2. Create a Virtual Environment
-
-```bash
+```powershell
 python -m venv venv
-
-# Windows
-venv\Scripts\activate
-
-# macOS / Linux
-source venv/bin/activate
+.\venv\Scripts\python -m pip install -r backend/requirements.txt
+.\venv\Scripts\python -m uvicorn backend.main:app --reload --port 8000
 ```
 
-### 3. Install Dependencies
-
-```bash
-pip install -r requirements.txt
+```powershell
+Set-Location frontend
+npm ci
+npm run dev
 ```
 
-### 4. Set Up Environment Variables
+Open [Cinewatch](http://localhost:3000), [API docs](http://127.0.0.1:8000/docs) or [catalog health](http://127.0.0.1:8000/health/catalog). The original Supervisor configuration can run both services on one Linux host.
 
-Create a `.env` file in the project root:
+Set `TMDB_API_KEY` in `backend/.env` for live feeds, alternative titles, cast, trailers and streaming links. Without a key, search, local popular and top-rated feeds, indexed movie details and mood discovery still work. Posters load from TMDB's image servers. Upcoming and now-playing require live data.
 
-```env
-TMDB_API_KEY=your_tmdb_api_key_here
-```
+## Backend layout
 
-### 5. Run the Application
-
-**Start the FastAPI backend:**
-
-```bash
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-**Start the Streamlit frontend** (in a separate terminal):
-
-```bash
-streamlit run app.py --server.port 8501
-```
-
-> The Streamlit app will connect to the FastAPI backend at `http://localhost:8000` by default. You can override this with the `API_BASE` environment variable.
-
----
-
-## 🐳 Docker
-
-### Build & Run with Docker
-
-```bash
-# Build the image
-docker build -t cinewatch .
-
-# Run the container
-docker run -d \
-  --name cinewatch \
-  -p 8000:8000 \
-  -p 8501:8501 \
-  --env-file .env \
-  cinewatch
-```
-
-| Service | URL |
+| Path under `backend/` | Purpose |
 |---|---|
-| FastAPI (API + Docs) | `http://localhost:8000/docs` |
-| Streamlit UI | `http://localhost:8501` |
+| `main.py`, `api/index.py` | Local and Vercel entry points for the same FastAPI app |
+| `cinewatch/api.py` | FastAPI setup, middleware and route registration |
+| `cinewatch/config.py`, `cinewatch/dependencies.py` | Environment loading and shared HTTP clients |
+| `cinewatch/routes/` | Health and mood options, movie discovery and recommendation endpoints |
+| `cinewatch/integrations/` | TMDB data and optional OpenRouter reranking |
+| `cinewatch/` | Catalog access, request models, mood definitions and local ranking |
+| `res/` | Read-only catalog files used at runtime |
+| `build/` | Offline catalog tools and the generated Colab notebook |
+| `evaluation/`, `tests/` | Benchmarks and automated checks |
 
-> The Docker image uses **Supervisor** to run both Uvicorn and Streamlit as managed processes within a single container.
+## Features
 
----
+- Search for a title or release using Ctrl/Cmd+K. The reference picker searches indexed movies only.
+- Open the mood quiz or Movie night for two. Current mood is optional. Each viewer selects up to two desired experiences. The group uses a harmonic mean to reward mutual fit.
+- Preferences filter the catalog before scoring. Time caps are inclusive. Language means original language. Family viewing is a soft preference, with no age-rating guarantee.
+- Local mood scores combine supporting genres (55%), TF-IDF matches against a mood description (25%) and intensity fit (20%). Conflicting genres subtract 35 percentage points before clipping to the 0–1 range. The desired experience carries more weight than the current mood.
+- Hybrid ranking normalizes available weights, adjusts ratings using a prior of 100 votes at 6.3, and diversifies the shortlist by collection and genre. The refreshed CSV catalog has independent story vectors per TMDB ID. With the original pickles, known remake collisions use only the verified overview vectors.
+- The Lab compares different retrieval modes under the same constraints. Scores describe ranking signals. Use the weight sliders, reset, and vote for a preferred list. AI reorders only the hybrid shortlist.
+- My movies keeps saves, favorites, watched and hidden movies in browser storage. Export/import JSON to move lists between devices. Share up to ten IDs via a link. The reset action clears Cinewatch data on the current browser and active tab.
+- **Picked for you** starts with the first favorite or bookmark. FastAPI combines the indexed movies’ TF-IDF vectors into one normalized profile. Favorites weigh 1 and bookmarks weigh 0.35. A movie on both lists counts once as a favorite. Hidden movies never contribute to the story profile. Watched favorites and bookmarks still contribute, but all library movies are excluded from the shelf.
+- The shelf combines cosine similarity (75%, discounted for movies with few votes) with the existing quiz ranking (25%). Without a quiz, the remaining 25% uses ratings and available taste scores. Quiz filters and collection and genre diversity still apply. If no story match is available, the shelf uses the remaining signals alone.
+- Personal picks send excluded IDs and aggregated taste scores to FastAPI. The homepage also sends favorite and bookmark IDs for local story matching. Personal responses use private no-store requests. Avoid logging request bodies. The web manifest, icon and offline navigation message provide basic PWA support. Full offline browsing is outside this release.
 
-## 📡 API Endpoints
+## Optional NVIDIA reranking through OpenRouter
 
-| Method | Endpoint | Description |
+Set the following values only on the server, using [backend defaults](backend/.env.example) and [frontend defaults](frontend/.env.example). Never expose credentials through NEXT_PUBLIC variables.
+
+1. Set `OPENROUTER_API_KEY` in `backend/.env` and restart FastAPI. Environment variables set by the host take precedence. A missing or blank key disables AI reranking.
+2. On Vercel set `OPENROUTER_API_KEY` and `AI_RERANK_ENABLED=true` in the backend project. The model is [NVIDIA Nemotron 3.5 Rerank 8B Free](https://openrouter.ai/nvidia/nemotron-3.5-rerank-8b:free), called using [OpenRouter's rerank endpoint](https://openrouter.ai/docs/api/api-reference/rerank/create-rerank). No paid model fallback is configured.
+3. Generate one private shared value with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Use it as `INTERNAL_API_SECRET` in both `backend/.env` and `frontend/.env.local`. Do not reuse a provider key.
+4. Before public use, configure a [Vercel WAF fixed window rule](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) on the frontend for POST /api/recommend/rerank, five requests per IP per minute. Verify the limit on the preview. The backend checks the shared secret. No budget or account settings are changed by this repository.
+5. Only explicit comparison requests send generic movie characteristics and up to 30 shortlisted movie descriptions. NVIDIA logs requests on the free endpoint. Current feelings, company, reference selection, exclusions and taste scores stay out of the provider payload. Repeats are cached in the browser session by profile and catalog version. The backend logs numeric usage if provided. Missing credentials, invalid indices, provider errors, timeouts and quota exhaustion preserve the local list.
+
+## Refresh 100,000 movies in Colab
+
+The runtime package consists of `catalog.sqlite`, `features.npz`, `tfidf_matrix.npz` and `manifest.json`. Checksums and alignment are checked on first use. SQLite is opened read-only.
+
+1. Open [refresh_movies_colab.ipynb](backend/build/refresh_movies_colab.ipynb) in Google Colab, choose a CPU runtime and select **Run all**. Allow roughly 5–15 minutes, depending on download speed and CPU availability. The notebook prints timings and size totals.
+2. Leave the CSV path blank for automatic download from the [bulk TMDB dataset](https://www.kaggle.com/datasets/asaniczka/tmdb-movies-dataset-2023-930k-movies). Alternatively, specify the path of an extracted movie CSV. This workflow uses no per-film API requests, provider keys, pickle uploads or GPU.
+3. Save `cinewatch_catalog.zip`. Back up the existing runtime files and extract all four new files into `backend/res/` together. Restart FastAPI. Confirm that [catalog health](http://127.0.0.1:8000/health/catalog) reports `source=csv` and `verified=rows=100000`. Regenerate the benchmark and build the frontend as described below.
+
+The notebook selects the most popular eligible non-adult releases with usable TMDB IDs, titles, genres, dates, overviews, original languages, positive runtimes and poster paths. It keeps separate releases with matching titles. The exact selection may differ from the old title-only index. It fails if it cannot select exactly 100,000 distinct IDs. Confirm that your use complies with the dataset terms before publishing.
+
+Each movie stores ten one-byte mood scores, up to 48 weighted TF-IDF terms and compressed overview text. Only image paths are stored. The notebook validates the complete index and enforces a 100 MB uncompressed data limit. A local dry run on 100,000 synthetic records produced 61.55 MB of data and a 49.96 MB ZIP. Real sizes will vary.
+
+**Local development** — use the following dependency install for the optional builder and its tests. The CSV command produces the same catalog as the notebook. Run `python -m backend.build.notebook` to regenerate the standalone notebook after changing the builder.
+
+```powershell
+.\venv\Scripts\python -m pip install -r backend/requirements-dev.txt
+.\venv\Scripts\python -m backend.build.catalog --csv "path\to\movies.csv"
+```
+
+The legacy builder without `--csv` uses the trusted original pickles and existing 1,800-film enrichment cache. Keep the previous deployment and matching catalog for rollback.
+
+## API
+
+FastAPI publishes validation and request fields in [OpenAPI](http://127.0.0.1:8000/docs).
+
+| Method | Route | Result |
 |---|---|---|
-| `GET` | `/health` | Health check |
-| `GET` | `/home?category=popular&limit=24` | Home feed (trending, popular, top_rated, upcoming, now_playing) |
-| `GET` | `/tmdb/search?query=batman` | Search movies via TMDB (returns raw results) |
-| `GET` | `/movie/id/{tmdb_id}` | Get full movie details by TMDB ID |
-| `GET` | `/recommend/genre?tmdb_id=123&limit=18` | Genre-based recommendations |
-| `GET` | `/recommend/tfidf?title=Avatar&top_n=10` | TF-IDF content-based recommendations |
-| `GET` | `/movie/search?query=inception` | **Bundle** — Details + TF-IDF recs + Genre recs |
+| GET | /health, /health/catalog | Liveness and verified catalog information |
+| GET | /moods | Supported quiz values and weights |
+| GET | /home | Live feeds or local discovery filters |
+| GET | /search/suggest, /tmdb/search | Autocomplete and full search |
+| GET | /movie/id/{id}, /movie/{id}/providers | Details and country-specific availability |
+| GET | /movie/search | Detail bundle with related movies |
+| GET | /recommend/tfidf, /recommend/genre | Legacy title and genre lookups |
+| POST | /recommend/personalized | Picked for you using `liked_movie_ids`, `saved_movie_ids` and optional quiz fields |
+| POST | /recommend/hybrid, /recommend/compare | Local picks and comparison |
+| POST | /recommend/group, /recommend/surprise | Two viewers or one randomized pick |
+| POST | /recommend/rerank | Server-authenticated AI comparison |
 
-> Interactive API documentation is available at `/docs` (Swagger UI) and `/redoc` (ReDoc) when the FastAPI server is running.
+Example body for POST /recommend/hybrid
 
----
+```json
+{
+  "current_moods": ["stressed", "tired"],
+  "desired_moods": ["comfort", "laughter"],
+  "preferences": {"languages":["en","hi"], "max_runtime":120, "excluded_genres":[27]},
+  "limit": 12
+}
+```
 
-## 🧠 How the Recommendation Engine Works
+## Verification and benchmark
 
-1. **Data Preprocessing** (`movies.ipynb`)
-   - Movie metadata is cleaned, tokenized, and combined into a text "soup" feature.
-   - A **TF-IDF Vectorizer** is fitted on the corpus to produce a sparse term-document matrix.
-   - The resulting artifacts (`df.pkl`, `indices.pkl`, `tfidf.pkl`, `tfidf_matrix.pkl`) are serialized with `pickle`.
+The full test suite rebuilds a small catalog. Install the development requirements to include pandas and scikit-learn alongside the runtime dependencies.
 
-2. **Content-Based Filtering** (`main.py`)
-   - When a user selects a movie, the system retrieves its TF-IDF vector.
-   - **Cosine similarity** is computed against all other movie vectors in the matrix.
-   - The top-N most similar movies are returned as recommendations.
+```powershell
+.\venv\Scripts\python -m pip install -r backend/requirements-dev.txt
+.\venv\Scripts\python -m unittest discover -s backend/tests -v
+.\venv\Scripts\python -m backend.evaluation.evaluate
+Set-Location frontend
+npm run build
+```
 
-3. **Genre Enrichment** (TMDB API)
-   - The system also fetches the movie's genres from TMDB.
-   - It uses TMDB's **Discover API** to find popular movies in the same genre, providing a complementary set of recommendations.
+Browser tests use Playwright with installed Chrome and start isolated local servers with provider credentials disabled. In a clean development environment install Playwright locally with `npm install --no-save --package-lock=false playwright`, activate the project venv, then run `node test/smoke.cjs` from frontend. Override CW_PYTHON or CW_BROWSER to choose the interpreter or browser channel. The test blocks external images and tests the fallback layout.
 
----
+The [benchmark report](frontend/app/benchmark.json) includes 100 scenarios across ten experiences, split into 20 tuning cases and 80 held-out cases. The 2026-12-14 run with 1,800 enriched releases measured 6.60 ms median and 11.37 ms p95 for local comparison computation, excluding cold initialization, network and provider time.
 
-## 📸 Screenshots
+| Held-out set | Algorithm | Hard filters met | Genre diversity | Verified catalog coverage |
+|---|---|---:|---:|---:|
+| Mood only | Mood | 100% | 60.1% | 16.3% |
+| Mood only | Hybrid | 100% | 65.4% | 15.9% |
+| Reference | TF-IDF | 100% | 72.3% | 11.5% |
+| Reference | Mood | 100% | 60.2% | 12.8% |
+| Reference | Hybrid | 100% | 60.5% | 14.9% |
 
-<!-- Add your screenshots here -->
-<!-- ![Home Page](screenshots/home.png) -->
-<!-- ![Movie Details](screenshots/details.png) -->
-<!-- ![Recommendations](screenshots/recommendations.png) -->
+Coverage counts unique returned IDs. Diversity uses mean pairwise genre Jaccard distance. Filter compliance checks returned items, not the subjective quality of a recommendation. The scenario suite is generated. Human ratings and live AI comparison results remain outstanding.
 
-*Screenshots coming soon!*
+For blinded review, copy `backend/evaluation/review_pool.csv` to `judgments.csv` beside it. Use `scenarios.json` to grade the pooled titles from 0 (irrelevant) to 3 (excellent) for each scenario. Rerun evaluation. Precision@5 uses grade 2 or higher. nDCG@10 uses the sorted pooled labels as the ideal ranking. Cases are scored only after their entire pool has been graded. Keep held-out judgments separate from tuning decisions.
 
----
+## Two-project deployment
 
-## 🤝 Contributing
+- Deploy `backend` as a Python project using its Vercel entry point. Set the backend environment values and FRONTEND_ORIGIN. Check /health and /health/catalog on the preview.
+- Deploy `frontend` as Next.js. Set API_BASE to the backend HTTPS origin, with no trailing path. Apply the shared secret and WAF rule if AI is enabled. Validate the preview before promoting.
+- The four runtime artifacts total 61.80 MB. Measure deployed bundle size, cold and warm responses, peak memory, and API usage in the Vercel preview. Aim for a Python bundle below 350 MB and peak memory below 1 GB. Local Windows package sizes do not verify Linux deployment size.
+- Check [Hobby eligibility](https://vercel.com/docs/plans/hobby), [function limits](https://vercel.com/docs/functions/limitations) and [TMDB attribution and licensing](https://developer.themoviedb.org/docs/faq) before publishing or monetizing.
 
-Contributions are welcome! Here's how you can help:
-
-1. **Fork** the repository
-2. **Create** a feature branch (`git checkout -b feature/amazing-feature`)
-3. **Commit** your changes (`git commit -m 'Add amazing feature'`)
-4. **Push** to the branch (`git push origin feature/amazing-feature`)
-5. **Open** a Pull Request
-
----
-
-## 📜 License
-
-This project is open source and available under the [MIT License](LICENSE).
-
----
-
-## 🙏 Acknowledgements
-
-- [TMDB](https://www.themoviedb.org/) — Movie data and posters
-- [FastAPI](https://fastapi.tiangolo.com/) — Modern, fast web framework for building APIs
-- [Streamlit](https://streamlit.io/) — The fastest way to build data apps
-- [scikit-learn](https://scikit-learn.org/) — Machine learning library for TF-IDF vectorization
-
----
-
-<p align="center">
-  Made with ❤️ using FastAPI & Streamlit
-</p>
+This product uses the TMDB API but is not endorsed or certified by TMDB. Movie metadata and artwork by TMDB. Streaming information by JustWatch via TMDB.

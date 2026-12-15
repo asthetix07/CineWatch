@@ -1,0 +1,138 @@
+{
+  "catalog": "6cc93b889eed",
+  "rows": 100000,
+  "verified": 100000,
+  "mood_model": "TF-IDF + genre rules + intensity",
+  "cases": 100,
+  "weights": {
+    "reference": {
+      "mood": 35,
+      "story": 25,
+      "genre": 15,
+      "quality": 10,
+      "personal": 10,
+      "novelty": 5
+    },
+    "solo": {
+      "mood": 50,
+      "genre": 20,
+      "quality": 15,
+      "personal": 10,
+      "novelty": 5
+    }
+  },
+  "comparison_ms": {
+    "p50": 63.48,
+    "p95": 103.99
+  },
+  "groups": {
+    "tune_mood": {
+      "hybrid": {
+        "constraints": 1.0,
+        "diversity": 0.5595,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 1.0,
+        "cases": 10,
+        "coverage": 0.0012,
+        "graded": 0
+      },
+      "mood": {
+        "constraints": 1.0,
+        "diversity": 0.4824,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 0.0917,
+        "cases": 10,
+        "coverage": 0.0011,
+        "graded": 0
+      }
+    },
+    "held_out_mood": {
+      "hybrid": {
+        "constraints": 1.0,
+        "diversity": 0.5849,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 1.0,
+        "cases": 40,
+        "coverage": 0.0039,
+        "graded": 0
+      },
+      "mood": {
+        "constraints": 1.0,
+        "diversity": 0.5094,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 0.2229,
+        "cases": 40,
+        "coverage": 0.0044,
+        "graded": 0
+      }
+    },
+    "tune_seeded": {
+      "hybrid": {
+        "constraints": 1.0,
+        "diversity": 0.5585,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 1.0,
+        "cases": 10,
+        "coverage": 0.0012,
+        "graded": 0
+      },
+      "mood": {
+        "constraints": 1.0,
+        "diversity": 0.4328,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 0.05,
+        "cases": 10,
+        "coverage": 0.0011,
+        "graded": 0
+      },
+      "tfidf": {
+        "constraints": 1.0,
+        "diversity": 0.7581,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 0.0,
+        "cases": 10,
+        "coverage": 0.0012,
+        "graded": 0
+      }
+    },
+    "held_out_seeded": {
+      "hybrid": {
+        "constraints": 1.0,
+        "diversity": 0.5831,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 1.0,
+        "cases": 40,
+        "coverage": 0.0037,
+        "graded": 0
+      },
+      "mood": {
+        "constraints": 1.0,
+        "diversity": 0.4495,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 0.0979,
+        "cases": 40,
+        "coverage": 0.0043,
+        "graded": 0
+      },
+      "tfidf": {
+        "constraints": 1.0,
+        "diversity": 0.7537,
+        "precision": null,
+        "ndcg": null,
+        "overlap": 0.0042,
+        "cases": 40,
+        "coverage": 0.0022,
+        "graded": 0
+      }
+    }
+  }
+}
