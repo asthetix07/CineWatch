@@ -1,0 +1,69 @@
+[data-mood=comfort],[data-mood=lonely]{--accent:#E5BF89}
+[data-mood=laughter],[data-mood=happy]{--accent:#F8FCAC}
+[data-mood=inspiration],[data-mood=nostalgic]{--accent:#f2cb8a}
+[data-mood=excitement],[data-mood=excited]{--accent:#e57e68}
+[data-mood=mind_bending],[data-mood=curious]{--accent:#d4c0e8}
+[data-mood=romance],[data-mood=romantic]{--accent:#eb8f98}
+[data-mood=escapism],[data-mood=bored]{--accent:#B7DABB}
+[data-mood=relaxation],[data-mood=tired],[data-mood=stressed]{--accent:#B7DABB}
+[data-mood=emotional],[data-mood=sad]{--accent:#c8d8b8}
+[data-mood=fear]{--accent:#C94E4E}
+.mood{position:relative}
+.mood svg,.preferences strong{color:var(--accent)}
+.check{opacity:0;transform:scale(.6);transition:transform var(--card) var(--in),opacity var(--press)}
+[aria-pressed=true] .check{opacity:1;transform:none}
+.mood[aria-pressed=true]>svg:first-child{animation:pop var(--card) var(--ease)}
+.mood[aria-pressed=true],.mood:enabled:hover{background:color-mix(in srgb,var(--accent) 18%,rgba(74,20,20,.46));border-color:var(--accent)}
+.mood-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.mood-options .mood{min-height:108px;flex-direction:column;gap:10px;padding:14px 8px;border-radius:14px;text-transform:none}
+.mood-options .mood>svg:first-child{width:25px;height:25px}
+.mood-options .check{position:absolute;right:8px;top:8px}
+.mood-options .mood[aria-pressed=false]:disabled{opacity:.56}
+.quiz{max-width:900px;margin:clamp(0px,2vh,24px) auto;padding:clamp(22px,3.6vw,52px);background:linear-gradient(135deg,rgba(111,88,73,.22),rgba(74,20,20,.34) 60%);backdrop-filter:var(--glass-blur-lg);-webkit-backdrop-filter:var(--glass-blur-lg);border:1px solid var(--border);box-shadow:var(--shadow),var(--glass-highlight)}
+.quiz>.row:first-child b{color:var(--primary-hover)}
+.quiz h1{font-size:clamp(28px,3.2vw,42px);margin-bottom:10px}
+.quiz p{margin:8px 0 22px}
+.company{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:620}
+.company select{width:50%;font-weight:450}
+.quiz [role=progressbar]{width:100%;height:4px;background:rgba(246,235,206,.14);border-radius:6px;margin:20px 0 28px}
+.quiz [role=progressbar] span{display:block;height:100%;background:linear-gradient(90deg,var(--sand),var(--butter));transform-origin:left;transition:transform var(--page) var(--ease);border-radius:inherit}
+.question{animation:step var(--reveal) var(--in)}
+.backward{--direction:-1}
+@keyframes step{from{transform:translateX(calc(16px * var(--direction,1)));opacity:0}}
+.viewers{display:grid;gap:24px}
+.viewers>div+div{border-top:1px solid var(--border);padding-top:20px}
+.viewers h3{margin-top:0;color:var(--primary-hover)}
+.viewers>div+div h3{color:var(--secondary)}
+.viewers .mood{min-height:84px;padding:10px 5px}
+fieldset{border:0;margin:20px 0;padding:0;min-width:0}
+legend{font-weight:620;margin-bottom:10px;padding:0}
+.languages legend{margin-bottom:0}
+.selected{max-height:112px;overflow-y:auto;padding:4px}
+.languages .searchbox,.selected{margin-top:8px}
+.languages .suggestions button{justify-content:space-between}
+.extra{border-block:1px solid var(--border)}
+.genre .check{margin-left:-4px;width:13px}
+.quiz .controls{margin:26px 0 0;flex-wrap:nowrap;border-top:1px solid var(--border);padding-top:18px}
+.quiz .controls button:first-child{min-width:46px}
+.chosen-reference{text-align:left;justify-content:space-between;max-width:100%}
+@media(max-width:800px){
+  .mood-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .mood-options .mood,.viewers .mood{min-height:64px;padding:9px 5px;font-size:13px;gap:5px}
+  .mood-options .mood>svg:first-child{width:20px;height:20px}
+  .quiz{padding:18px;margin:0 auto}
+  .quiz [role=progressbar]{margin:14px 0 20px}
+  .quiz p{margin-bottom:16px}
+  .quiz .controls{margin-top:18px;padding-top:14px}
+  .quiz .chip{font-size:13px}
+  .quiz fieldset{margin:16px 0}
+  .quiz .controls .primary{font-size:13px;padding:12px}
+  .quiz .chips .chip{flex:auto}
+  .quiz .chips:not(:has(.genre)){display:grid;grid-template-columns:repeat(2,1fr)}
+  .quiz fieldset:last-child{margin-bottom:0}
+}
+@media(max-width:374px){
+  .quiz{padding:14px}
+  .quiz>.row:first-child .chip{font-size:12px;padding-inline:7px;gap:4px}
+  .quiz b{letter-spacing:0}
+  .quiz .chips .chip{padding-inline:6px}
+}

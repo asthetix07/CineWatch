@@ -1,0 +1,12 @@
+# Ignore local dev files
+.env
+venv/
+.git/
+*.log
+requirements-dev.txt
+movie_pickles.zip
+tfidf.pkl
+res/*.pkl
+build/
+tests/
+evaluation/
