@@ -36,3 +36,10 @@ class ConfigTests(unittest.TestCase):
         config.load_environment()
         self.assertNotIn("OPENROUTER_API_KEY", os.environ)
         self.assertFalse(available())
+
+    def test_double_quoted_env_values(self):
+        (self.backend / ".env").write_text('OPENROUTER_API_KEY="quoted-key"\nTMDB_API_KEY=""\n')
+        config.load_environment()
+        self.assertEqual(os.environ["OPENROUTER_API_KEY"], "quoted-key")
+        self.assertEqual(os.environ["TMDB_API_KEY"], "")
+        self.assertTrue(available())

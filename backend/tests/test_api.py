@@ -39,6 +39,12 @@ class APITest(unittest.TestCase):
         self.assertGreater(data["verified"],0)
         self.assertFalse(data["ai_available"])
 
+    def test_sitemap_ids(self):
+        ids = self.client.get("/catalog/movie-ids").json()
+        self.assertEqual(ids, sorted(catalog().by_id))
+        self.assertEqual(len(ids), catalog().manifest["verified"])
+        self.assertGreater(ids[0], 0)
+
     def test_legacy_pickle_search(self):
         r=self.client.get("/recommend/tfidf?title=Inception").json()
         self.assertEqual(len(r),10)
@@ -156,6 +162,13 @@ class APITest(unittest.TestCase):
         r=self.client.get("/tmdb/search?query=Dune%201984").json()
         self.assertEqual(r["results"][0]["id"],841)
         self.assertEqual(r["cards"][0]["tmdb_id"],841)
+
+    def test_movie_not_found_and_fallback(self):
+        os.environ["TMDB_API_KEY"]="test"
+        self.mock(lambda request: httpx.Response(404))
+        missing=self.client.get("/movie/search?query=details&tmdb_id=999999999")
+        self.assertEqual(missing.status_code,404)
+        self.assertEqual(self.client.get("/movie/id/841").json()["title"],"Dune")
 
     def test_no_key(self):
         self.assertTrue(self.post("rerank")["fallback_used"])

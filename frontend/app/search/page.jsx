@@ -1,6 +1,11 @@
 import Link from "next/link";
 import {get} from "../api";
 import {Grid} from "../ui";
+import {pageMetadata} from "../seo";
+
+export const metadata = pageMetadata("/search", "Search Movies",
+  "Search Cinewatch by movie title and year to find a specific release and similar films.", {index:false});
+
 export default async function SearchPage({searchParams}) {
   const {q="",page="1"}=await searchParams;
   const query=String(q).trim().slice(0,120);

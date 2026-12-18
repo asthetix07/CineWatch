@@ -39,12 +39,14 @@ class TMDB:
         self.client = client
 
     async def get(self,path,**params):
-        key = os.getenv("TMDB_API_KEY")
+        key = (os.getenv("TMDB_API_KEY") or "").strip()
         if not key:
             raise HTTPException(503,"Live movie data unavailable")
         try:
             response = await self.client.get("https://api.themoviedb.org/3/"+path,
                 params=dict(params,language="en-US",api_key=key))
+            if response.status_code == 404 and re.fullmatch(r"movie/\d+", path):
+                raise HTTPException(404, "Movie not found")
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError,ValueError) as e:

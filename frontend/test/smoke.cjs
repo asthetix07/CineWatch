@@ -23,6 +23,7 @@ async function main(){
     browser=await chromium.launch({channel:process.env.CW_BROWSER||"chrome",headless:true});
     const page=await browser.newPage({viewport:{width:1440,height:980},serviceWorkers:"block"});
     page.setDefaultTimeout(9000);
+    await require("./seo.cjs")({page,host,api});
     const errors=[];
     page.on("pageerror",e=>errors.push([page.url(),e.message]));
     page.on("console",msg=>{

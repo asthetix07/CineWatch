@@ -89,6 +89,7 @@ FastAPI publishes validation and request fields in [OpenAPI](http://127.0.0.1:80
 | Method | Route | Result |
 |---|---|---|
 | GET | /health, /health/catalog | Liveness and verified catalog information |
+| GET | /catalog/movie-ids | Sorted, verified movie IDs for the frontend sitemap |
 | GET | /moods | Supported quiz values and weights |
 | GET | /home | Live feeds or local discovery filters |
 | GET | /search/suggest, /tmdb/search | Autocomplete and full search |
@@ -139,9 +140,17 @@ Coverage counts unique returned IDs. Diversity uses mean pairwise genre Jaccard 
 
 For blinded review, copy `backend/evaluation/review_pool.csv` to `judgments.csv` beside it. Use `scenarios.json` to grade the pooled titles from 0 (irrelevant) to 3 (excellent) for each scenario. Rerun evaluation. Precision@5 uses grade 2 or higher. nDCG@10 uses the sorted pooled labels as the ideal ranking. Cases are scored only after their entire pool has been graded. Keep held-out judgments separate from tuning decisions.
 
+## Search indexing
+
+Deploy the backend with `/catalog/movie-ids` first. The frontend uses `https://cinewatch.doodle-ai.me` for canonical links, structured data, sharing previews and sitemaps. This works even before the custom domain is attached in Vercel. Leave `SITE_URL` unset or set it to that same HTTPS origin. If you change it, rebuild the frontend and use the same value at runtime.
+
+The frontend serves `/robots.txt` and a sitemap index at `/sitemap.xml`. The index links to `/sitemap.xml?part=pages` and numbered files of up to 10,000 verified movie URLs each. The frontend caches the catalog ID list for 24 hours. An unavailable catalog returns a retriable 503 on a cache miss. Search results, personal recommendations, watchlists, filtered discovery pages and Vercel previews request no indexing.
+
+Once the custom domain and DNS are active, check [robots.txt](https://cinewatch.doodle-ai.me/robots.txt) and submit [the sitemap index](https://cinewatch.doodle-ai.me/sitemap.xml) in [Google Search Console](https://search.google.com/search-console). Inspect the homepage and a few movie URLs. The browser smoke test checks the sitemap against the catalog, canonical links, social previews, structured data and indexing rules.
+
 ## Two-project deployment
 
-- Deploy `backend` as a Python project using its Vercel entry point. Set the backend environment values and FRONTEND_ORIGIN. Check /health and /health/catalog on the preview.
+- Deploy `backend` as a Python project using its Vercel entry point. Set `FRONTEND_ORIGIN=https://cinewatch.doodle-ai.me` in production. Check /health and /health/catalog on the preview.
 - Deploy `frontend` as Next.js. Set API_BASE to the backend HTTPS origin, with no trailing path. Apply the shared secret and WAF rule if AI is enabled. Validate the preview before promoting.
 - The four runtime artifacts total 61.80 MB. Measure deployed bundle size, cold and warm responses, peak memory, and API usage in the Vercel preview. Aim for a Python bundle below 350 MB and peak memory below 1 GB. Local Windows package sizes do not verify Linux deployment size.
 - Check [Hobby eligibility](https://vercel.com/docs/plans/hobby), [function limits](https://vercel.com/docs/functions/limitations) and [TMDB attribution and licensing](https://developer.themoviedb.org/docs/faq) before publishing or monetizing.

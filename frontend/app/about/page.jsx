@@ -1,5 +1,9 @@
 import report from "../benchmark.json";
 import {get} from "../api";
+import {pageMetadata} from "../seo";
+
+export const metadata = pageMetadata("/about", "How Cinewatch Recommends Movies",
+  "Learn how Cinewatch matches movies to your mood, compares stories and uses your favorites. Explore the benchmark results and how your data is stored.");
 
 export const dynamic = "force-dynamic";
 

@@ -23,9 +23,9 @@ export function Reference({value,update}) {
     <SearchBox onPick={update}/>;
 }
 
-export default function Quiz({edit,two}) {
+export default function Quiz({edit,two,initialOptions}) {
   const router=useRouter();
-  const options=useOptions();
+  const options=useOptions(initialOptions);
   const [step,go] = useState(0);
   const [duo,group] = useState(two);
   const [q,set] = useState({...initial,desired_moods:[]});
@@ -66,7 +66,7 @@ export default function Quiz({edit,two}) {
     <div role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow={step+1}><span style={{transform:"scaleX("+((step+1)/3)+")"}}/></div>
     <div className={"question "+direction} key={step}>
     <h1 ref={heading} tabIndex={-1}>{["How are you feeling?","How do you want to feel?",duo?"Set your shared preferences":"Any preferences?"][step]}</h1>
-    {step<2 && <p>Choose up to two.{!step && " You can skip this step."}</p>}
+    {step<2 && <p>{!step?"Choose up to two moods or skip ahead to how you want your movie to make you feel.":"Choose up to two."}</p>}
     {!step && <Choices options={Object.fromEntries(options.current.map(k=>[k,k[0].toUpperCase()+k.slice(1)]))} value={q.current_moods} update={v=>set({...q,current_moods:v})}/>}
     {step===1 && <>
       <div className={duo?"viewers":""}><div>{duo&&<h3>First viewer</h3>}

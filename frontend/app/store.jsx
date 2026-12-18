@@ -92,10 +92,11 @@ export function language(code) {
   if (code==="cn") return "Cantonese";
   try {return new Intl.DisplayNames(["en"],{type:"language"}).of(code);} catch {return code;}
 }
-export function useOptions() {
-  const [options,set] = useState(null);
+export function useOptions(initialOptions=null) {
+  const [options,set] = useState(initialOptions);
   useEffect(()=>{
+    if(initialOptions) return;
     fetch("/api/moods").then(r=>r.ok?r.json():Promise.reject()).then(set).catch(()=>set({error:true}));
-  },[]);
+  },[initialOptions]);
   return options;
 }

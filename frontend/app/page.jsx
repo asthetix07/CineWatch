@@ -5,12 +5,17 @@ import {ArrowUpRight,FlaskConical} from "lucide-react";
 import {get} from "./api";
 import Skeleton from "./skeleton";
 import {Hero,Shelf,Personalized} from "./ui";
+import {absolute,pageMetadata} from "./seo";
+import JsonLd from "./json-ld";
+
+export const metadata = pageMetadata("/", "Movie Recommendations by Mood",
+  "Find a movie for tonight. Take the mood quiz solo or with a friend, explore hidden gems, or get recommendations based on a film you love.");
 
 async function Feed({category,title}) {
   try {
     const movies = await get("/home",{category,limit:18});
     return <Shelf title={movies[0]?.source==="catalog" && category==="trending"?"Popular in the catalog":title}
-      movies={movies} href={"/discover?category="+category}/>;
+      movies={movies} href={category==="trending"?"/discover":"/discover?category="+category}/>;
   } catch {
     return <p className="notice" role="status">Couldn’t load {title.toLowerCase()}. <a className="accent" href="/">Retry</a> · <Link href="/discover">Browse movies</Link></p>;
   }
@@ -26,5 +31,6 @@ export default async function Home({searchParams}) {
     <Suspense fallback={<Skeleton/>}><Feed category="gems" title="Hidden gems"/></Suspense>
     <Link href="/compare" className="panel row spread callout"><FlaskConical/><div><h2>Recommendation Lab</h2>
       <p>See how story, mood and AI change the order of your picks.</p></div><ArrowUpRight/></Link>
+    <JsonLd data={{"@type":"WebSite", name:"Cinewatch", url:absolute("/"), description:metadata.description}}/>
   </>;
 }

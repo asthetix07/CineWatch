@@ -141,13 +141,18 @@ export default function Picks({lab=false,surprise=false}) {
     } catch {if(current===version.current) say("AI comparison unavailable. Your local picks are unchanged.");}
     finally {if(current===version.current)setBusy(false);}
   }
-  if(error||options?.error) return <p role="alert">Unable to load picks. <button onClick={()=>location.reload()}>Retry</button></p>;
-  if(!quiz||!result||!options) return <Skeleton type={lab?"lab":"picks"} label="Finding your movies"/>;
+  const heading = <>
+    <b>{lab?"Compare recommenders":quiz?.partner_moods?.length?"Movie night for two":"Cinewatch picks"}</b>
+    <h1>{lab?"Recommendation Lab":surprise?"Your surprise pick":"Your picks for tonight"}</h1>
+    {lab&&<p>Compare movies picked by mood, story or genre. Adjust the weights to see how the rankings change.</p>}
+    {surprise&&<p>Get one random movie that fits your preferences. Try another pick or <Link className="accent" style={{display:"inline"}} href="/mood">choose a mood</Link>.</p>}
+  </>;
+  if(error||options?.error) return <>{heading}<p role="alert">Unable to load picks. <button onClick={()=>location.reload()}>Retry</button></p></>;
+  if(!quiz||!result||!options) return <>{heading}<Skeleton type={lab?"lab":"picks"} label="Finding your movies"/></>;
   const prefs=quiz.preferences;
   const shown=(!lab&&ai?ai:result).results;
   return <div className="results" data-mood={quiz.desired_moods[0]}>
-    <b>{lab?"Compare recommenders":quiz.partner_moods?.length?"Movie night for two":"Cinewatch picks"}</b>
-    <h1>{lab?"Recommendation Lab":surprise?"Your surprise pick":"Your picks for tonight"}</h1>
+    {heading}
     <div className="row preferences">
       <strong><MoodIcon name={quiz.desired_moods[0]}/>{[...quiz.desired_moods,...(quiz.partner_moods||[])].map(k=>options.desired[k]).join(" · ")}</strong>
       {prefs.max_runtime && <small>Up to {prefs.max_runtime} min</small>}
