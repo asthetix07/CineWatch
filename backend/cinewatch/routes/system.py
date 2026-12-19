@@ -18,12 +18,6 @@ def readiness():
     return dict(catalog().manifest, ai_available=available(), rerank_model=RERANK_MODEL)
 
 
-@router.get("/catalog/movie-ids")
-def movie_ids() -> list[int]:
-    """Stable sitemap ordering independent of popularity and search rankings."""
-    return sorted(catalog().by_id)
-
-
 @router.get("/moods")
 def moods():
     c = optional_catalog()

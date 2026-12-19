@@ -60,7 +60,7 @@
 .position .why{margin:0}
 .position summary{padding:7px 0}
 .position>div{flex:1;min-width:0}
-.position>div>a{font-weight:650;font-family:var(--display)}
+.position>div>button{text-align:left;min-height:0;font-weight:650;font-family:var(--display)}
 .change.up{color:var(--success)}
 .change.down{color:var(--danger)}
 .change.unique{color:var(--primary-hover)}
@@ -73,7 +73,7 @@
   .settings details[open]:first-child{grid-row:auto}
   .position{gap:8px}
   .position .poster{width:48px}
-  .position>div>a{font-size:14px}
+  .position>div>button{font-size:14px}
   .position small{font-size:12px}
 }
 @media(max-width:720px){

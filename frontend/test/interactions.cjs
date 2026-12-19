@@ -94,13 +94,17 @@ module.exports=async function interactions({page,goto,click,host}){
   await page.setViewportSize({width:1280,height:800});
   await goto("/");
   const shelf=page.locator(".shelf").first();
-  const posters=shelf.locator(".poster a");
+  const posters=shelf.locator(".poster > button");
   await posters.first().focus();
   await page.keyboard.press("ArrowRight");
   assert(await posters.nth(1).evaluate(el=>el===document.activeElement));
   assert(await shelf.locator(".round").first().isDisabled());
   await shelf.locator(".round").last().click();
   assert(await shelf.locator(".rail").evaluate(el=>el.scrollLeft>0));
+  const id=await shelf.locator(".tile").first().getAttribute("data-movie");
+  await posters.first().click();
+  await page.waitForURL("**/movie/"+id);
+  assert.equal(await page.locator('a[href*="/movie/"]').count(),0);
   if(process.env.CW_VIEWPORTS)await viewports(page,goto);
 };
 

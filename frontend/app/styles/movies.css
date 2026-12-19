@@ -11,11 +11,11 @@
 .tile{min-width:0;scroll-snap-align:start;position:relative;padding:9px;border-radius:calc(var(--poster) + 6px);background:linear-gradient(160deg,rgba(167,139,113,.12),rgba(74,20,20,.20));border:1px solid rgba(246,235,206,.12);box-shadow:var(--glass-highlight);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:transform var(--card) var(--ease),border-color var(--card),background var(--card),box-shadow var(--card);animation:appear var(--reveal) var(--ease)}
 .poster{position:relative;aspect-ratio:2/3;min-width:0;background:linear-gradient(145deg,rgba(111,88,73,.55),rgba(74,20,20,.72));border-radius:var(--poster);overflow:hidden;display:grid;place-items:center;margin-bottom:10px;isolation:isolate;transition:box-shadow var(--card),transform var(--card) var(--ease)}
 .poster:after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(246,235,206,.16);pointer-events:none;transition:box-shadow var(--card)}
-.poster>a{display:grid;place-items:center;width:100%;height:100%}
-.poster:has(>a:focus-visible):after{box-shadow:inset 0 0 0 3px var(--primary-hover)}
+.poster>button{display:grid;place-items:center;width:100%;height:100%}
+.poster:has(>button:focus-visible):after{box-shadow:inset 0 0 0 3px var(--primary-hover)}
 .cover{position:absolute;inset:0;object-fit:cover;width:100%;height:100%;transition:transform var(--card) var(--ease)}
 .cover.loaded{animation:appear var(--reveal) var(--ease)}
-.tile .poster>a:after{content:"";position:absolute;inset:56% 0 0;background:linear-gradient(transparent,rgba(20,11,9,.68));opacity:.45;transition:opacity var(--card)}
+.tile .poster>button:after{content:"";position:absolute;inset:56% 0 0;background:linear-gradient(transparent,rgba(20,11,9,.68));opacity:.45;transition:opacity var(--card)}
 .missing{text-align:center;padding:8px;line-height:1.35;font-size:14px;color:var(--cream);display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .missing svg{display:block;margin:6px auto 12px;color:var(--primary)}
 .rating,.poster .actions{position:absolute;z-index:2}
@@ -24,6 +24,7 @@
 .poster .actions button{border-radius:10px;width:36px;height:36px}
 .rating{bottom:10px;left:10px;border-radius:8px;font-weight:630;font-size:12.5px;gap:5px;padding:3px 8px;pointer-events:none;transition:background var(--card)}
 .rating svg,.score{color:var(--rating)}
+.tile>.title{width:100%;text-align:left;min-height:0}
 .title{font-family:var(--display);font-size:clamp(15px,1.2vw,17px);font-weight:670;letter-spacing:-.015em;line-height:1.35;display:block;margin:3px 0}
 .title b{display:inline;letter-spacing:0;font-size:inherit}
 .tile small{font-size:12px;margin-top:5px}
@@ -45,9 +46,9 @@ meter{accent-color:var(--primary);min-width:0;max-width:100%}
   .tile:hover{border-color:rgba(229,191,137,.34);background:linear-gradient(160deg,rgba(167,139,113,.20),rgba(74,20,20,.26));box-shadow:var(--lift),var(--glass-highlight)}
   .tile:hover .poster{transform:translateY(-3px);box-shadow:var(--lift)}
   .tile:hover .cover{transform:scale(1.04)}
-  .tile:hover .poster>a:after{opacity:1}
+  .tile:hover .poster>button:after{opacity:1}
   .tile:hover .rating,.tile:hover .poster .actions button:not([aria-pressed=true]){background:rgba(24,12,10,.78)}
-  .tile:hover .poster:not(:has(a:focus-visible)):after{box-shadow:inset 0 0 0 1px rgba(246,235,206,.38)}
+  .tile:hover .poster:not(:has(button:focus-visible)):after{box-shadow:inset 0 0 0 1px rgba(246,235,206,.38)}
 }
 @media(max-width:1150px){.grid,.rail{--cols:5}}
 @media(max-width:940px){.grid,.rail{--cols:4}}

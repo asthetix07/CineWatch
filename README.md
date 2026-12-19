@@ -89,7 +89,6 @@ FastAPI publishes validation and request fields in [OpenAPI](http://127.0.0.1:80
 | Method | Route | Result |
 |---|---|---|
 | GET | /health, /health/catalog | Liveness and verified catalog information |
-| GET | /catalog/movie-ids | Sorted, verified movie IDs for the frontend sitemap |
 | GET | /moods | Supported quiz values and weights |
 | GET | /home | Live feeds or local discovery filters |
 | GET | /search/suggest, /tmdb/search | Autocomplete and full search |
@@ -142,11 +141,11 @@ For blinded review, copy `backend/evaluation/review_pool.csv` to `judgments.csv`
 
 ## Search indexing
 
-Deploy the backend with `/catalog/movie-ids` first. The frontend uses `https://cinewatch.doodle-ai.me` for canonical links, structured data, sharing previews and sitemaps. This works even before the custom domain is attached in Vercel. Leave `SITE_URL` unset or set it to that same HTTPS origin. If you change it, rebuild the frontend and use the same value at runtime.
+The frontend uses `https://cinewatch.doodle-ai.me` for public canonical links, sharing previews and the sitemap. Set `SITE_URL` at build time and runtime if the public origin changes.
 
-The frontend serves `/robots.txt` and a sitemap index at `/sitemap.xml`. The index links to `/sitemap.xml?part=pages` and numbered files of up to 10,000 verified movie URLs each. The frontend caches the catalog ID list for 24 hours. An unavailable catalog returns a retriable 503 on a cache miss. Search results, personal recommendations, watchlists, filtered discovery pages and Vercel previews request no indexing.
+The static [sitemap](https://cinewatch.doodle-ai.me/sitemap.xml) lists nine public pages. Old numbered sitemap requests return the same public pages. The API no longer publishes a list of movie IDs. Movie buttons open details on demand without publishing links, and detail pages request `noindex, nofollow`.
 
-Once the custom domain and DNS are active, check [robots.txt](https://cinewatch.doodle-ai.me/robots.txt) and submit [the sitemap index](https://cinewatch.doodle-ai.me/sitemap.xml) in [Google Search Console](https://search.google.com/search-console). Inspect the homepage and a few movie URLs. The browser smoke test checks the sitemap against the catalog, canonical links, social previews, structured data and indexing rules.
+[robots.txt](https://cinewatch.doodle-ai.me/robots.txt) asks GPTBot, ClaudeBot and GoogleOther to skip the entire site and other crawlers to skip movie details, legacy detail queries and the API. On Vercel, the frontend rejects requests identifying as these three crawlers with HTTP 403 except for `/robots.txt`. Direct links still work for visitors. Robots rules depend on crawler cooperation and can prevent crawlers from seeing a page’s noindex directive.
 
 ## Two-project deployment
 

@@ -39,11 +39,8 @@ class APITest(unittest.TestCase):
         self.assertGreater(data["verified"],0)
         self.assertFalse(data["ai_available"])
 
-    def test_sitemap_ids(self):
-        ids = self.client.get("/catalog/movie-ids").json()
-        self.assertEqual(ids, sorted(catalog().by_id))
-        self.assertEqual(len(ids), catalog().manifest["verified"])
-        self.assertGreater(ids[0], 0)
+    def test_catalog_ids_are_not_published(self):
+        self.assertEqual(self.client.get("/catalog/movie-ids").status_code, 404)
 
     def test_legacy_pickle_search(self):
         r=self.client.get("/recommend/tfidf?title=Inception").json()

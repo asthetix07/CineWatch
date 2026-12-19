@@ -3,7 +3,7 @@ import {useState,useEffect,useRef} from "react";
 import Link from "next/link";
 import {SlidersHorizontal, Dices, Sparkles, ArrowUpRight} from "lucide-react";
 import {useLibrary,initial,post,profile,language,read,write,useOptions} from "./store";
-import {Grid,Actions,Meta,Why,Poster} from "./ui";
+import {MovieButton,Grid,Actions,Meta,Why,Poster} from "./ui";
 import Skeleton from "./skeleton";
 import {Artwork} from "./artwork";
 import {MoodIcon} from "./moods";
@@ -19,14 +19,14 @@ const descriptions={hybrid:"Combines mood, genre, rating, novelty and available 
 function Lead({m}) {
   return <div className="featured panel">
     <Artwork kind="art" src={m.backdrop_url}/>
-    <Link className="poster" aria-label={"View "+m.title} href={"/movie/"+m.tmdb_id}><Poster priority m={m}/></Link>
+    <MovieButton className="poster" aria-label={"View "+m.title} id={m.tmdb_id}><Poster priority m={m}/></MovieButton>
     <div className="essentials"><b>#1 · Tonight’s pick</b><h2>{m.title}</h2><Meta m={m}/>
       <div className="genres">{m.genres?.map(g=><span key={g.id}>{g.name}</span>)}</div>
       {m.vote_average>0&&<div className="score">★ {m.vote_average.toFixed(1)} {!!m.vote_count&&<small>· {m.vote_count.toLocaleString("en-US")} votes</small>}</div>}
     </div>
     <div className="synopsis">
       <p>{m.reasons?.[0]}</p><Why m={m}/>
-      <div className="row"><Link className="primary" href={"/movie/"+m.tmdb_id}>View movie <ArrowUpRight size={16}/></Link><Actions movie={m}/></div>
+      <div className="row"><MovieButton className="primary" id={m.tmdb_id}>View movie <ArrowUpRight size={16}/></MovieButton><Actions movie={m}/></div>
     </div>
   </div>;
 }
@@ -56,8 +56,8 @@ function Lab({result,ai,quiz,update,options,requestAI,loading}) {
         const match=rankings[other].find(x=>x.tmdb_id===m.tmdb_id);
 
         return <div data-movie={m.tmdb_id} key={m.tmdb_id} className="position">
-          <b>{m.rank}</b><Link href={"/movie/"+m.tmdb_id} className="poster" aria-label={"View "+m.title}><Poster m={m} thumb/></Link>
-          <div><Link href={"/movie/"+m.tmdb_id}>{m.title}</Link><Meta m={m}/><Why m={m}/></div>
+          <b>{m.rank}</b><MovieButton id={m.tmdb_id} className="poster" aria-label={"View "+m.title}><Poster m={m} thumb/></MovieButton>
+          <div><MovieButton id={m.tmdb_id}>{m.title}</MovieButton><Meta m={m}/><Why m={m}/></div>
           <RankChange before={match?.rank} now={m.rank}/>
         </div>;
       })}

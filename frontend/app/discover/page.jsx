@@ -2,8 +2,7 @@ import Link from "next/link";
 import {cache} from "react";
 import {get} from "../api";
 import {Grid} from "../ui";
-import {absolute,pageMetadata} from "../seo";
-import JsonLd from "../json-ld";
+import {pageMetadata} from "../seo";
 
 const labels={trending:"Trending",popular:"Popular",top_rated:"Top rated",gems:"Hidden gems",now_playing:"Now playing",upcoming:"Upcoming"};
 const titles={trending:"Discover Movies",popular:"Popular Movies",top_rated:"Top-Rated Movies",
@@ -59,7 +58,5 @@ export default async function Page({searchParams}) {
     <div className="row controls pagination">{page>1&&<Link className="chip" href={url(page-1)}>Previous</Link>}
       <span aria-current="page">Page {page}</span>
       {movies?.length===20 && page<500&&<Link className="chip" href={url(page+1)}>Next</Link>}</div>
-    {!!movies?.length&&<JsonLd data={{"@type":"ItemList", name:titles[category],
-      itemListElement:movies.map((m,i)=>({"@type":"ListItem",position:i+1,url:absolute("/movie/"+m.tmdb_id)}))}}/>}
   </>;
 }

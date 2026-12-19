@@ -58,17 +58,27 @@ function Movement({movie,original}){
   </small>;
 }
 
+// Only construct a detail URL on user activation. Never publish it in a link.
+export function MovieButton({id, ...props}) {
+  const router=useRouter();
+  return <button type="button" {...props} onClick={()=>{
+    const path="/movie/"+id;
+    if (window.location.pathname===path) router.refresh();
+    else router.push(path);
+  }}/>;
+}
+
 export function Grid({movies=[],ranked=false,rail=false,original}) {
   const {items} = useLibrary();
   const root=useReorder();
   return <div ref={root} className={rail?"rail":ranked?"grid ranked":"grid"}>
     {movies.map(m=><article className="tile" data-movie={m.tmdb_id} key={m.tmdb_id}>
       <div className="poster">
-        <Link href={"/movie/"+m.tmdb_id} prefetch={false} aria-label={"View "+m.title}><Poster m={m}/></Link>
+        <MovieButton id={m.tmdb_id} aria-label={"View "+m.title}><Poster m={m}/></MovieButton>
         {m.vote_average>0 && <span className="rating"><Star size={13} fill="currentColor"/>{m.vote_average.toFixed(1)}</span>}
         {!ranked && <Actions movie={m} compact/>}
       </div>
-      <Link className="title" href={"/movie/"+m.tmdb_id} prefetch={false}>{ranked && <b>#{m.rank} </b>}{m.title}</Link>
+      <MovieButton className="title" id={m.tmdb_id}>{ranked && <b>#{m.rank} </b>}{m.title}</MovieButton>
       {original&&<Movement movie={m} original={original}/>}
       <Meta m={m}/>
       {ranked && <>
@@ -111,7 +121,7 @@ export function Shelf({title,movies,href,kicker,subtitle}) {
     if(!tile)return;
     e.preventDefault();
     const next=e.key==="ArrowRight"?tile.nextElementSibling:tile.previousElementSibling;
-    next?.querySelector("a")?.focus();
+    next?.querySelector(".poster > button")?.focus();
   }
   return <section className="shelf" ref={box} aria-label={title} onKeyDown={keys}>
     <div className="row spread"><div>{kicker && <b>{kicker}</b>}<h2>{title}</h2>{subtitle&&<small>{subtitle}</small>}</div>
@@ -140,7 +150,7 @@ export function Hero() {
           <Link href="/surprise" className="secondary"><Dices size={19}/>Surprise me</Link>
         </div>
       </div>
-      <Link href="/movie/157336" className="credit"><Clapperboard size={15}/>Interstellar <span>2014</span><ArrowUpRight size={15}/></Link>
+      <MovieButton id={157336} className="credit"><Clapperboard size={15}/>Interstellar <span>2014</span><ArrowUpRight size={15}/></MovieButton>
     </section>
     <div className="quick row"><strong>Quick moods</strong>
       {quick.map(([value,name])=><MoodButton name={value} selected={choice===value} key={value} onClick={()=>{

@@ -25,7 +25,7 @@ module.exports=async function fallback(browser,host){
   try {
     await page.goto(host+"/recommendations");
     await page.getByText(/NVIDIA logs requests/).waitFor();
-    const order=()=>page.locator(".featured a.poster, .ranked a.title").evaluateAll(links=>links.map(link=>link.href));
+    const order=()=>page.locator(".featured h2, .ranked button.title").allTextContents();
     const local=await order();
     assert.equal(local.length,12);
     assert.equal(requests,0);

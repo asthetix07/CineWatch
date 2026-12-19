@@ -1,6 +1,6 @@
 "use client";
 import {useState,useEffect} from "react";
-import {Grid,Actions,Poster,Meta} from "../ui";
+import {MovieButton,Grid,Actions,Poster,Meta} from "../ui";
 import {useLibrary,lists,profile,initial,language,read} from "../store";
 import {Bookmark,Heart,Eye,EyeOff,Upload,Download,Trash2} from "lucide-react";
 import {useReorder} from "../motion";
@@ -73,7 +73,7 @@ export default function Watchlist() {
     {!movies.length&&ready&&<div className="empty"><Icon/><h2>{filter?"No titles match your filter":"No movies here yet."}</h2>
       {filter?<button className="accent" onClick={()=>search("")}>Clear filter</button>:<Link className="accent" href="/discover">Explore movies</Link>}</div>}
     <div className="grid library" ref={root}>{movies.map(m=><article className="tile" data-movie={m.tmdb_id} key={m.tmdb_id}>
-      <Link className="title" prefetch={false} href={"/movie/"+m.tmdb_id}><div className="poster"><Poster m={m}/></div>{m.title}</Link>
+      <MovieButton className="title" id={m.tmdb_id}><span className="poster"><Poster m={m}/></span>{m.title}</MovieButton>
       <Meta m={m}/><Actions movie={m}/>
       <label><input type="checkbox" aria-label={"Share "+m.title} checked={ids.includes(m.tmdb_id)} disabled={ids.length>=10&&!ids.includes(m.tmdb_id)}
         onChange={e=>choose(e.target.checked?[...ids,m.tmdb_id]:ids.filter(id=>id!==m.tmdb_id))}/> Share</label>
