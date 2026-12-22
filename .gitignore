@@ -40,4 +40,3 @@ backend/evaluation/catalog-check-*.md
 backend/evaluation/review_pool.csv
 backend/evaluation/scenarios.json
 frontend/test-results/
-frontend/playwright-report/
