@@ -1,6 +1,6 @@
 # Deploy Cinewatch on an Altare Ubuntu sandbox
 
-**Already live?** Start with [section 14](#14-continuous-deployment-with-github-actions) to enable automatic deployments from GitHub.
+**Already live?** See [pull-based CI/CD](#14-continuous-deployment-with-github-actions), [pipeline code](#pipeline-code) or [verify a release](#verify-a-release).
 
 This guide covers the single-server deployment from SSH setup through the first public HTTPS request. The site came online after a sandbox restart and a manual Supervisor start. [Automatic startup](#12-start-supervisor-after-a-sandbox-restart) is a follow-up procedure with a separate reboot test.
 
@@ -12,12 +12,13 @@ Three issues shaped the order of these steps. A literal port placeholder prevent
 | Nginx | `0.0.0.0` on the extra Altare port | Proxies the website and API requests to Next.js |
 | Next.js | `127.0.0.1:3000` | Serves the UI and handles the browser's `/api/*` requests |
 | FastAPI with Uvicorn | `127.0.0.1:8000` | Loads the catalog, ranks movies and calls optional providers |
-| Supervisor | Local Unix socket | Starts and monitors all three processes |
+| Supervisor | Local Unix socket | Starts and monitors the three services and the optional release watcher |
+| `cinewatch-pull` | Outbound HTTPS | Checks GitHub and deploys approved commits from `master` |
 | SSH | Primary Altare port | Provides administrative access |
 
 The deployment used Ubuntu 24.04, 4 GiB RAM, 125% shared CPU and 15 GiB disk. Check the resources assigned in your console. The sandbox shares a kernel and has no systemd. The four catalog files ship with the repository, so this setup needs no separate database service or training job.
 
-**Privacy and scope.** All hostnames in examples use a reserved example domain or public vendor infrastructure. Supply your own repository URL, domain, SSH endpoint and port numbers. Keep keys, environment files, account identifiers and unsanitized logs out of Git. Run the Windows commands on your computer and the Bash commands as root inside your own sandbox. Stop at any failed check before moving on.
+**Privacy and scope.** The setup examples use a reserved example domain. The pipeline code in section 14 uses Cinewatch's public repository and site. Supply your own repository URL, domain, SSH endpoint and port numbers for a different installation. Keep keys, environment files, private account details and unsanitized logs out of Git. Run the Windows commands on your computer and the Bash commands as root inside your own sandbox. Stop at any failed check before moving on.
 
 [SSH and sandbox](#1-create-a-dedicated-ssh-key) · [Install](#4-install-ubuntu-packages-and-nodejs) · [App](#5-clone-cinewatch-and-check-the-catalog) · [Nginx](#8-configure-nginx) · [Supervisor](#9-run-the-three-services-under-supervisor) · [DNS and HTTPS](#10-connect-the-domain-and-enable-https) · [Checks](#11-verify-the-public-site) · [Operations](#13-operate-and-troubleshoot-the-deployment)
 
@@ -532,7 +533,7 @@ If Supervisor is running and both services failed, use `supervisorctl -c /etc/ci
 
 ### Update or roll back
 
-These manual commands apply to the original root-owned checkout. After enabling GitHub Actions, use [section 14](#14-continuous-deployment-with-github-actions) for updates and recovery.
+These manual commands apply to the original root-owned checkout. Once the pull watcher is installed, use [section 14](#14-continuous-deployment-with-github-actions) for updates and recovery. Running a manual pull can advance the checkout before the watcher builds it.
 
 Local edits do not deploy automatically. For future updates, schedule downtime for this in-place build. Record the previous commit and take a snapshot or a private backup of the working deployment, configuration and environment files. Check for local changes before pulling. Stop if the working tree is dirty or the branch differs from the intended release.
 
@@ -572,15 +573,279 @@ For a Supervisor configuration change, run `supervisorctl -c /etc/cinewatch/supe
 
 ## 14. Continuous deployment with GitHub Actions
 
-GitHub runs the [CI workflow](.github/workflows/cinewatch.yml) on PRs and pushes to `master`. The [Altare watcher](deploy/altare.sh) checks the public repository every two minutes. It deploys only the current `master` commit after its matching `push` workflow completes successfully. A PR run or a manual workflow dispatch cannot authorize a release. GitHub shows CI status. Deployment status is on Altare.
+A merge into `master` starts a new GitHub Actions run. Altare pulls the commit only after that run passes. **GitHub reports the test and build results. Altare records the deployment result.** For an existing installation, go straight to [verify a release](#verify-a-release). For a new installation, [prepare the server](#prepare-the-server) once.
 
-This setup needs only outbound HTTPS for routine updates. Leave the old GitHub `ALTARE_DEPLOY_ENABLED` switch unset or false during migration. Keep the administrator SSH key on your PC. The watcher needs no SSH secrets in GitHub, additional public port, or sudo access for the application account.
+| Event | GitHub Actions | Altare |
+| --- | --- | --- |
+| Open or update a pull request targeting `master` | Checks the proposed changes | Keeps serving the current release |
+| Merge into `master` | Checks the resulting commit on the `push` event | Waits for a successful run for that exact commit |
+| Run the workflow manually | Runs the same checks | Ignores the manual run for deployment |
+| CI fails, is cancelled or is still running | Shows the result or progress | Leaves the running services alone |
 
-**Plan for downtime during each in-place build.** The watcher stops the application services before updating the checkout. A failed release can leave the site offline. Keep a private snapshot of the working deployment and configuration before enabling updates. There is no automatic rollback.
+**Plan for downtime during every in-place build, including documentation-only merges.** There is no path filter. Keep a private snapshot of the working deployment, configuration and environment files. A failed build can leave the site offline and there is no automatic rollback.
+
+### Verify a release
+
+1. In **GitHub → Actions → Cinewatch CI/CD**, open the `push` run on `master`. Copy the full commit SHA from the commit page. The PR branch can have a different SHA.
+2. In the Altare administrator terminal, follow the log. The watcher waits 120 seconds between polls. Allow additional time for installation and the Next.js build.
+
+```bash
+tail -n 20 -f /var/log/cinewatch/pull.log
+```
+
+3. Look for `CI: completed / success`, then `Deploying <SHA>`, then **`Deployed <SHA>`**. Press **Ctrl+C** to stop following the log. Check the recorded release and the four services.
+
+```bash
+cat /etc/cinewatch/pull/last-success
+supervisorctl -c /etc/cinewatch/supervisord.conf status
+```
+
+The recorded SHA should match the GitHub commit. Expect `backend`, `frontend`, `nginx` and `cinewatch-pull` to be `RUNNING`. Repeat the [public checks](#11-verify-the-public-site). Before the first successful deployment, `last-success` may be absent. A matching Git checkout alone cannot confirm that the build finished.
+
+### Pipeline code
+
+The expandable blocks below show the repository code for reference. Edit the linked source files when changing the pipeline and refresh these copies in the same PR. The installation commands below use those files directly.
+
+**1. GitHub tests the commit.** [`.github/workflows/cinewatch.yml`](.github/workflows/cinewatch.yml) checks shell syntax, runs the [release checks](deploy/test_release.py) and backend tests, then builds Next.js. The build runs on a GitHub runner. Production builds again on Altare using its local environment.
+
+<details>
+<summary>GitHub Actions workflow · cinewatch.yml</summary>
+
+```yaml
+name: Cinewatch CI/CD
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Python tests and Next.js build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Check deployment scripts
+        run: |
+          for file in deploy/*.sh; do bash -n "$file"; done
+          python -m unittest discover -s deploy -v
+      - name: Run backend tests
+        run: |
+          python -m pip install -r backend/requirements-dev.txt
+          python -m unittest discover -s backend/tests -v
+      - name: Build Next.js
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+```
+
+</details>
+
+**2. Altare selects a release.** [`deploy/check-release.py`](deploy/check-release.py) reads the current tip of `origin/master`. It queries the public GitHub Actions API for the matching workflow, event, branch and SHA. Only an eligible SHA goes to standard output. Diagnostics go to the log. If several changes arrive between polls, the watcher checks the latest tip.
+
+<details>
+<summary>Release selection · check-release.py</summary>
+
+```python
+"""Print a candidate commit only when the current master push passed CI.
+
+Run as the application user. This check never updates the checkout or services.
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+from urllib.request import Request, urlopen
+
+
+REPO = "asthetix07/CineWatch"
+WORKFLOW = f"https://api.github.com/repos/{REPO}/actions/workflows/cinewatch.yml"
+
+
+def git(*args):
+    return subprocess.check_output(
+        ["git", "--no-optional-locks", *args],
+        cwd="/opt/cinewatch",
+        env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+        text=True,
+        timeout=25,
+    ).strip()
+
+
+def check(retry=False):
+    if git("branch", "--show-current") != "master" or git("status", "--porcelain"):
+        raise ValueError("Expected a clean master checkout")
+
+    current = git("rev-parse", "HEAD")
+    remote = git("ls-remote", "--exit-code", "origin", "refs/heads/master")
+    target, ref = remote.split()
+    if ref != "refs/heads/master" or not re.fullmatch("[0-9a-f]{40}", target):
+        raise ValueError("Invalid master reference")
+    print(f"Server: {current[:12]}  GitHub: {target[:12]}", file=sys.stderr)
+    if current == target and not retry:
+        print("Checkout already matches master.", file=sys.stderr)
+        return
+
+    request = Request(
+        f"{WORKFLOW}/runs?branch=master&event=push&head_sha={target}&per_page=1",
+        headers={"User-Agent": "cinewatch-release-check", "Accept": "application/vnd.github+json"},
+    )
+    with urlopen(request, timeout=20) as response:
+        runs = json.load(response)["workflow_runs"]
+    if not runs:
+        print("Waiting for a push workflow for this commit.", file=sys.stderr)
+        return
+    run = runs[0]
+    if (run["event"], run["head_branch"], run["head_sha"]) != ("push", "master", target):
+        raise ValueError("The workflow does not match the master commit")
+    print(f"CI: {run['status']} / {run['conclusion']}", file=sys.stderr)
+    if run["status"] == "completed" and run["conclusion"] == "success":
+        print(target)
+
+
+if __name__ == "__main__":
+    try:
+        check(retry=sys.argv[1:] == ["--retry"])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError) as error:
+        sys.exit(f"Release check failed: {error}")
+```
+
+</details>
+
+**3. Altare deploys and verifies the release.** [`deploy/altare.sh`](deploy/altare.sh) locks the deployment, fetches `master` and checks that the fetched SHA still matches. It requires a clean, fast-forwardable checkout and readable, ignored `backend/.env` and `frontend/.env.local` files. It also rejects a target that tracks either file.
+
+The watcher stops the frontend and backend, updates `/opt/cinewatch`, installs Python dependencies and checks the API and catalog on port 8000. It then builds and starts Next.js on port 3000. It checks the homepage and `/api/moods` both locally and over public HTTPS before recording success. Nginx continues running throughout.
+
+<details>
+<summary>Deployment worker · altare.sh</summary>
+
+```bash
+#!/bin/bash
+# Root-owned Supervisor worker. Never source or execute checkout code as root.
+set -euo pipefail
+export PATH=/usr/local/bin:/usr/bin:/bin
+cd /etc/cinewatch/pull
+app() {
+    /usr/sbin/runuser -u cinewatch -- env -i PATH="$PATH" HOME=/home/cinewatch USER=cinewatch \
+        GIT_TERMINAL_PROMPT=0 NEXT_TELEMETRY_DISABLED=1 \
+        /bin/bash -c 'cd /opt/cinewatch && exec "$@"' app "$@"
+}
+control() { /usr/bin/supervisorctl -c /etc/cinewatch/supervisord.conf "$@"; }
+probe() { curl -q -fsS --retry 3 --retry-connrefused --retry-delay 2 --max-time 30 "$1"; }
+fail() { echo "$*" >&2; exit 1; }
+
+case ${1:-check} in
+    watch)
+        while true; do
+            /bin/bash ./altare.sh poll || echo "Check failed. See the log above." >&2
+            sleep 120
+        done ;;
+    check|poll) ;;
+    *) fail "Usage: altare.sh [check|watch|poll]" ;;
+esac
+
+exec 9>/run/cinewatch-pull.lock
+flock -n 9 || fail "A check is already running."
+date -u
+args=()
+if [[ -f pending ]]; then args+=(--retry); fi
+target=$(app /usr/bin/python3 -I /etc/cinewatch/pull/check-release.py "${args[@]}")
+if [[ ${1:-check} == check || ! -f enabled ]]; then
+    control status backend frontend nginx
+    echo "Dry run. Candidate: ${target:-none}. No changes deployed."
+    exit 0
+fi
+[[ -n $target ]] || exit 0
+[[ $target =~ ^[0-9a-f]{40}$ ]] || fail "Invalid commit"
+
+app git fetch --quiet --no-tags origin refs/heads/master
+[[ $(app git rev-parse FETCH_HEAD) == "$target" ]] || fail "Master changed. Waiting for CI."
+app git merge-base --is-ancestor HEAD "$target" || fail "History diverged."
+changes=$(app git status --porcelain)
+[[ -z $changes && $(app git branch --show-current) == master ]] || fail "Checkout changed."
+for file in backend/.env frontend/.env.local; do
+    app test -r "$file" && app git check-ignore -q "$file" || fail "Missing or tracked $file"
+    tracked=$(app git ls-tree -r --name-only "$target" -- "$file")
+    [[ -z $tracked ]] || fail "Release would replace $file"
+done
+app test -x venv/bin/python
+control status nginx
+[[ -f enabled ]] || exit 0
+
+# Pause on failure, even if the checkout has already advanced. Re-enable to retry.
+echo "Deploying $target"
+echo "$target" > pending
+mv -f enabled in-progress
+for service in frontend backend; do
+    state=$(control status "$service" || true)
+    case $state in
+        "$service "*RUNNING*) control stop "$service" ;;
+        "$service "*STOPPED*|"$service "*FATAL*|"$service "*EXITED*) ;;
+        *) fail "Unknown $service state" ;;
+    esac
+done
+app git merge --ff-only --no-overwrite-ignore "$target"
+app venv/bin/python -m pip install -r backend/requirements.txt
+app venv/bin/python -m pip check
+control start backend
+probe http://127.0.0.1:8000/health >/dev/null
+probe http://127.0.0.1:8000/health/catalog | app /usr/bin/python3 -I -c '
+import json, sys
+with open("backend/res/manifest.json") as f:
+    expected = json.load(f)
+live = json.load(sys.stdin)
+if not live.get("version") or any(live.get(k) != expected[k] for k in ("version", "rows", "verified", "source")):
+    sys.exit("Catalog mismatch")
+print("Catalog ready:", live["version"], live["verified"])
+'
+app npm --prefix frontend ci
+app npm --prefix frontend run build
+control start frontend
+for origin in http://127.0.0.1:3000 https://cinewatch.doodle-ai.me; do
+    probe "$origin/" >/dev/null
+    probe "$origin/api/moods" | app /usr/bin/python3 -I -c '
+import json, sys
+with open("backend/res/manifest.json") as f:
+    if json.load(sys.stdin).get("version") != json.load(f)["version"]:
+        sys.exit("Frontend catalog mismatch")
+'
+done
+control status backend frontend nginx
+mv -f pending last-success
+mv -f in-progress enabled
+echo "Deployed $target"
+```
+
+</details>
 
 ### Prepare the server
 
-Use the Ubuntu installation in sections 1–9, with `backend` and `frontend` running as `cinewatch`. The previous SSH installer already made this account change. If you have it, skip the following migration block. For a fresh root-owned checkout only, run as administrator during a maintenance window. This restarts the application services.
+Use the public repository over HTTPS and keep the workflow filename `cinewatch.yml`. Verify that `origin`, the checker's `REPO` and the public URL in the worker point to the intended deployment. The watcher needs outbound access to GitHub and the public site. Keep the administrator SSH key on your computer. This workflow uses no GitHub production environment, Altare secrets, dedicated SSH listener or extra port. An unused allocation can stay available for another service.
+
+Complete sections 1–11 first so the public HTTPS checks can succeed. Skip the migration block if Supervisor already runs `backend` and `frontend` as `cinewatch`. For a fresh root-owned checkout only, run as administrator during a maintenance window. This restarts the application services.
 
 ```bash
 (
@@ -625,7 +890,7 @@ tail -n 15 /var/log/cinewatch/pull.log
 
 ### Enable or pause
 
-Before enabling, verify the candidate matches the reviewed `master` commit. Protect `master` and review changes to the workflow. Use the current public repository and keep the file name `cinewatch.yml`. The installer does not change the workflow on GitHub. Publish the CI-only workflow and deployment scripts through a PR.
+Review the workflow on `master` and protect that branch. Verify any dry-run candidate against the reviewed `master` commit. If the log says `Checkout already matches master.` and there is no pending release, the watcher waits for the next merge. This is normal on a fresh clone.
 
 To enable deployment on the next poll, run this on Altare. The first release can start within two minutes.
 
@@ -634,13 +899,27 @@ touch /etc/cinewatch/pull/enabled
 tail -f /var/log/cinewatch/pull.log
 ```
 
-After `Deployed` appears, exit the log with Ctrl+C and repeat section 11. For a reboot, check that Supervisor and `cinewatch-pull` came back as described in section 12.
+After a merge, [verify the release](#verify-a-release). After a reboot, check that Supervisor and `cinewatch-pull` came back as described in section 12.
 
-To pause while idle, run `mv /etc/cinewatch/pull/enabled /etc/cinewatch/pull/paused`. Let any in-progress deployment finish first. To update the installed scripts later, pause while idle, run the Windows installer again, then restart just `cinewatch-pull` through Supervisor and verify dry-run mode.
+To pause while idle, run `mv /etc/cinewatch/pull/enabled /etc/cinewatch/pull/paused`. Let any in-progress deployment finish first. To update the installed scripts later, pause while idle, run the Windows installer again, then run `supervisorctl -c /etc/cinewatch/supervisord.conf restart cinewatch-pull` and verify dry-run mode. Resume with `mv /etc/cinewatch/pull/paused /etc/cinewatch/pull/enabled`.
 
 ### Recovery
 
-- If no candidate appears, check the latest push workflow, API connectivity, rate limits, server branch and local changes. Inspect Git as the application user with `runuser -u cinewatch -- git -C /opt/cinewatch status --short --branch`.
-- The watcher rechecks the exact commit after fetching and rejects divergent history or tracked application environment files. Failed CI and preflight checks leave the application running.
-- Once a deployment begins, `pending` records the candidate and `enabled` becomes `in-progress`. On success the worker records `last-success` and restores `enabled`. If it fails or is interrupted, polling continues in dry-run mode. Check the log and service status in section 13. After resolving the problem, enable again to retry even if Git already advanced. For a bad release, revert through a PR or restore the snapshot.
-- During migration, an unused `cinewatch-sshd` may still be listed in Supervisor. A manual stop lasts only until Supervisor starts again. Retire that program and its dedicated allocation after verifying the watcher. Preserve the administrator login, primary allocation, web allocation and Nginx.
+Start with these read-only checks on Altare.
+
+```bash
+tail -n 60 /var/log/cinewatch/pull.log
+supervisorctl -c /etc/cinewatch/supervisord.conf status
+ls -l /etc/cinewatch/pull
+/usr/sbin/runuser -u cinewatch -- git -C /opt/cinewatch status --short --branch
+```
+
+| What you see | What to do |
+| --- | --- |
+| No candidate or failed CI | Check the latest `push` run for the current `master` SHA, GitHub connectivity and API rate limits. Fix failed checks through a PR. |
+| `Master changed. Waiting for CI.` | Let the watcher check the newer commit on its next poll. |
+| Checkout or environment check failed | Inspect local changes, branch history and both ignored environment files. The watcher stops before taking services offline. |
+| `pending` and `in-progress` | A deployment started. Check the log for progress or a failure before intervening. |
+| `last-success` and `enabled` | The last release completed and the watcher is armed for the next update. |
+
+On failure after the services stop, the site may stay offline. The watcher keeps polling in dry-run mode. Inspect the first error and [service logs](#check-services-and-logs). Once the failed attempt has ended and the cause is fixed, run `touch /etc/cinewatch/pull/enabled` to retry. Leave `pending` in place. It forces a fresh CI check on the current tip even if Git already advanced. For a bad release, revert through a PR or restore the known-good snapshot.
