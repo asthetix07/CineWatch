@@ -572,97 +572,75 @@ For a Supervisor configuration change, run `supervisorctl -c /etc/cinewatch/supe
 
 ## 14. Continuous deployment with GitHub Actions
 
-Once enabled, merging a PR or pushing to `master` triggers the [workflow](.github/workflows/cinewatch.yml). GitHub checks the deployment scripts, runs the Python tests and builds Next.js. If any check fails, the live site stays untouched. Pull requests only run checks.
+GitHub runs the [CI workflow](.github/workflows/cinewatch.yml) on PRs and pushes to `master`. The [Altare watcher](deploy/altare.sh) checks the public repository every two minutes. It deploys only the current `master` commit after its matching `push` workflow completes successfully. A PR run or a manual workflow dispatch cannot authorize a release. GitHub shows CI status. Deployment status is on Altare.
 
-After checks pass, GitHub sends the tested commit ID over SSH. [The deployment script](deploy/altare.sh) fetches that commit into `/opt/cinewatch`, preserves both ignored environment files, updates dependencies and rebuilds on Altare. Supervisor starts FastAPI on 8000 and Next.js on 3000. Nginx, DNS and HTTPS stay in place.
+This setup needs only outbound HTTPS for routine updates. Leave the old GitHub `ALTARE_DEPLOY_ENABLED` switch unset or false during migration. Keep the administrator SSH key on your PC. The watcher needs no SSH secrets in GitHub, additional public port, or sudo access for the application account.
 
-**Expect downtime during installation and the server build.** A failed deployment can leave the site offline. This simple version has no automatic rollback. Take a private snapshot before setup and keep a known-good backup for recovery.
+**Plan for downtime during each in-place build.** The watcher stops the application services before updating the checkout. A failed release can leave the site offline. Keep a private snapshot of the working deployment and configuration before enabling updates. There is no automatic rollback.
 
-### Step A. Put the workflow on GitHub
+### Prepare the server
 
-1. Include `.github/workflows/cinewatch.yml`, `.gitattributes`, `.gitignore`, `deploy/altare.sh`, `deploy/setup-altare.sh`, `AGENTS.md` and this guide in a feature branch. Include the four deleted `.cjs` files under `frontend/test/` in the same commit. Review the scripts before running them as described below. Leave `ALTARE_DEPLOY_ENABLED` unset.
-2. Open a PR targeting `master`. Look for **Python tests and Next.js build** under Checks. Merge when ready. **Deploy to Altare** should be skipped until step E.
-3. In **Settings → Environments → New environment**, create `production`. Under **Deployment branches and tags**, choose **Selected branches and tags** and add a **Branch** rule for `master` only. Leave required reviewers off for automatic deployment. For extra protection, require the CI check and PR review on `master` through repository rulesets.
-
-### Step B. Create one new key on Windows
-
-In PowerShell, run the following once. Press Enter twice for an empty passphrase so Actions can use this dedicated key unattended. Keep your existing administrator key separate. Keep the same PowerShell window open.
-
-```powershell
-$cdKey = Join-Path $HOME '.ssh\cinewatch_actions'
-if ((Test-Path $cdKey) -or (Test-Path "$cdKey.pub")) { throw 'Choose a new key filename.' }
-ssh-keygen.exe -t ed25519 -f $cdKey -C cinewatch-actions
-if ($LASTEXITCODE) { throw 'Key generation failed.' }
-Get-Content -Raw "$cdKey.pub" | Set-Clipboard
-```
-
-The clipboard now contains the **public** line starting with `ssh-ed25519`. Use it at the installer prompt in step C. Copying other commands can replace the clipboard. Repeat the last PowerShell command when needed.
-
-### Step C. Prepare Altare once
-
-Open a separate administrator SSH session using section 2. Keep it open during setup. These commands assume the public HTTPS clone and Supervisor config from sections 5–9. Check the working tree and services first. Stop if there are local changes, a different branch, or any service is down.
-
-```bash
-cd /opt/cinewatch
-git status --short --branch
-supervisorctl -c /etc/cinewatch/supervisord.conf status
-```
-
-The [one-time installer](deploy/setup-altare.sh) creates the `cinewatch` Linux user, transfers ownership of `/opt/cinewatch`, backs up the Supervisor config to `/etc/cinewatch/supervisord.conf.before-cd` and restarts the two app services as that user. The new key is restricted to the deployment command. The account can use sudo only for specific Supervisor operations. Your administrator login stays available.
-
-Run this block as root. It fetches the installer without updating live application files. Paste the public key from step B when prompted. Do not add the automation key to the general Altare administrator key list.
+Use the Ubuntu installation in sections 1–9, with `backend` and `frontend` running as `cinewatch`. The previous SSH installer already made this account change. If you have it, skip the following migration block. For a fresh root-owned checkout only, run as administrator during a maintenance window. This restarts the application services.
 
 ```bash
 (
   set -e
-  cd /opt/cinewatch
-  command -v sudo >/dev/null || (apt-get update && apt-get install -y sudo)
-  git fetch origin master
-  release=$(git rev-parse FETCH_HEAD)
-  git show "$release:deploy/setup-altare.sh" > /root/setup-cinewatch-cd.sh
-  bash /root/setup-cinewatch-cd.sh "$release"
+  conf=/etc/cinewatch/supervisord.conf
+  test ! -e "$conf.before-account"
+  test ! -e /home/cinewatch
+  if id cinewatch >/dev/null 2>&1 || grep -Eq '^[[:space:]]*user[[:space:]]*=' "$conf"; then
+    echo "Review existing users before migrating."
+    exit 1
+  fi
+  cp -p "$conf" "$conf.before-account"
+  useradd --create-home --user-group --shell /bin/bash cinewatch
+  chown -R cinewatch:cinewatch /opt/cinewatch
+  chmod 600 /opt/cinewatch/backend/.env /opt/cinewatch/frontend/.env.local
+  sed -i '/^\[program:\(backend\|frontend\)\]$/a user=cinewatch' "$conf"
+  supervisorctl -c "$conf" reread
+  supervisorctl -c "$conf" update backend frontend
+  supervisorctl -c "$conf" status backend frontend nginx
 )
 ```
 
-Expect `Preflight passed` and a **server public key**. Save that last `ssh-ed25519 ...` line for GitHub. To display it again, run `cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub` in your trusted administrator session.
+### Install in dry-run mode
 
-In the original PowerShell window, use the primary SSH hostname and port from Altare. Compare any new host fingerprint prompt against `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` in your trusted session before accepting.
+From the repository root in Windows PowerShell, use the primary administrator port from section 2. Use the same hostname, port and key as your verified interactive administrator login. Review [the uploader](deploy/prepare-altare.py), [the installer](deploy/setup-altare.sh), [the release check](deploy/check-release.py) and [the watcher](deploy/altare.sh) before installation. Change the repository name in the checker and public URL in the watcher if using another repository or domain.
 
 ```powershell
 $sshHost = Read-Host 'Altare SSH hostname'
-$sshPort = Read-Host 'Altare primary SSH port'
-ssh.exe -T -o IdentitiesOnly=yes -i $cdKey -p $sshPort "cinewatch@$sshHost" check
+$sshPort = Read-Host 'Altare administrator SSH port'
+$key = Read-Host 'Full path to your administrator SSH key'
+.\venv\Scripts\python.exe deploy\prepare-altare.py $sshHost $sshPort $key
 ```
 
-Look for `Preflight passed. No changes deployed.` This checks SSH, repository access, environment files and Supervisor. If access fails, keep CD disabled. Check that Altare allows SSH for the `cinewatch` user and that its authorized key has the forced command. Keep the key restricted. Also verify the public site using section 11.
+The installer sends three reviewed files over the administrator connection and installs the worker and checker under `/etc/cinewatch/pull`. It backs up Supervisor's configuration before registering `cinewatch-pull`. Only the watcher is added. The Git checkout and running app stay in place. The administrator process controls the two services. The `cinewatch` account runs the release check, Git, dependency installs and build. Files pulled from Git do not replace the installed scripts automatically.
 
-### Step D. Add four GitHub environment secrets
+Expect `Dry run` and `Automatic deployment is OFF`. Check from the Altare administrator terminal using these commands.
 
-Open **Settings → Environments → production → Environment secrets → Add environment secret**. Add each value separately.
+```bash
+supervisorctl -c /etc/cinewatch/supervisord.conf status cinewatch-pull
+tail -n 15 /var/log/cinewatch/pull.log
+```
 
-| Secret name | Value |
-| --- | --- |
-| `ALTARE_HOST` | SSH hostname from step C, without the username, scheme or port |
-| `ALTARE_PORT` | Primary SSH port from step C, distinct from the web allocation |
-| `ALTARE_HOST_KEY` | Server public key printed by the installer, including `ssh-ed25519` |
-| `ALTARE_SSH_KEY` | Entire new private key from Windows, including its BEGIN and END lines |
+### Enable or pause
 
-To copy the private key directly into the last secret, run `Get-Content -Raw $cdKey | Set-Clipboard` in PowerShell. Clear the clipboard after saving with `Set-Clipboard -Value ''`. Keep private keys out of chat, Git, logs and screenshots. Application secrets stay in `backend/.env` and `frontend/.env.local` on Altare.
+Before enabling, verify the candidate matches the reviewed `master` commit. Protect `master` and review changes to the workflow. Use the current public repository and keep the file name `cinewatch.yml`. The installer does not change the workflow on GitHub. Publish the CI-only workflow and deployment scripts through a PR.
 
-### Step E. Enable and verify deployment
+To enable deployment on the next poll, run this on Altare. The first release can start within two minutes.
 
-1. In **Settings → Secrets and variables → Actions → Variables → New repository variable**, create `ALTARE_DEPLOY_ENABLED` with value `true`. This switch must be a **repository variable** so GitHub can evaluate it before starting the environment job.
-2. In **Actions → Cinewatch CI/CD → Run workflow**, select `master` and click **Run workflow**. This performs a real deployment. Enabling the variable alone does not start one.
-3. Watch both jobs turn green. The server checks FastAPI liveness, the catalog against its manifest, the local UI and `/api/moods`. The runner checks the public homepage and API at `https://cinewatch.doodle-ai.me`. Open the site and try a recommendation.
-4. Future updates to `master` follow this process automatically. Change the variable to `false` to pause future deployments while CI keeps running. Let any active deployment finish.
+```bash
+touch /etc/cinewatch/pull/enabled
+tail -f /var/log/cinewatch/pull.log
+```
 
-### If deployment fails
+After `Deployed` appears, exit the log with Ctrl+C and repeat section 11. For a reboot, check that Supervisor and `cinewatch-pull` came back as described in section 12.
 
-- **Checks failed or deploy skipped.** Review the failed test or confirm the event, branch and repository variable. CI runs without provider credentials.
-- **SSH or preflight failed.** Repeat the Windows `check` command. Verify the four secrets and the server key through your administrator session. A stale run exits before stopping services. Use the latest `master` run.
-- **Server build or restart failed.** Check Supervisor and logs in section 13. For a transient failure, rerun the workflow on current `master`. For a broken change, revert it through a PR and deploy the new commit, or restore the known-good snapshot. The deployment can resume with stopped services. It refuses a dirty checkout or a non-fast-forward update.
-- **Public verification failed.** The new code may already be running. Follow the gateway checks in section 13 before redeploying.
+To pause while idle, run `mv /etc/cinewatch/pull/enabled /etc/cinewatch/pull/paused`. Let any in-progress deployment finish first. To update the installed scripts later, pause while idle, run the Windows installer again, then restart just `cinewatch-pull` through Supervisor and verify dry-run mode.
 
-After setup, run Git and package commands on the server as `cinewatch`, for example `runuser -u cinewatch -- git -C /opt/cinewatch status --short --branch`. Keep Supervisor administration under root. The installed `/usr/local/bin/cinewatch-deploy` is separate from the checkout. After reviewing a change to `deploy/altare.sh` and deploying it, update the installed copy as root with `install -o root -g root -m 755 /opt/cinewatch/deploy/altare.sh /usr/local/bin/cinewatch-deploy`. Do not rerun the one-time installer.
+### Recovery
 
-See [GitHub environment settings](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) and [OpenSSH key restrictions](https://man.openbsd.org/sshd.8#AUTHORIZED_KEYS_FILE_FORMAT).
+- If no candidate appears, check the latest push workflow, API connectivity, rate limits, server branch and local changes. Inspect Git as the application user with `runuser -u cinewatch -- git -C /opt/cinewatch status --short --branch`.
+- The watcher rechecks the exact commit after fetching and rejects divergent history or tracked application environment files. Failed CI and preflight checks leave the application running.
+- Once a deployment begins, `pending` records the candidate and `enabled` becomes `in-progress`. On success the worker records `last-success` and restores `enabled`. If it fails or is interrupted, polling continues in dry-run mode. Check the log and service status in section 13. After resolving the problem, enable again to retry even if Git already advanced. For a bad release, revert through a PR or restore the snapshot.
+- During migration, an unused `cinewatch-sshd` may still be listed in Supervisor. A manual stop lasts only until Supervisor starts again. Retire that program and its dedicated allocation after verifying the watcher. Preserve the administrator login, primary allocation, web allocation and Nginx.

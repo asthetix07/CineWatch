@@ -34,6 +34,7 @@ jobs:
       - name: Check deployment scripts
         run: |
           for file in deploy/*.sh; do bash -n "$file"; done
+          python -m unittest discover -s deploy -v
       - name: Run backend tests
         run: |
           python -m pip install -r backend/requirements-dev.txt
@@ -43,43 +44,3 @@ jobs:
         run: |
           npm ci
           npm run build
-
-  deploy:
-    name: Deploy to Altare
-    needs: checks
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && vars.ALTARE_DEPLOY_ENABLED == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions: {}
-    environment: production
-    concurrency:
-      group: cinewatch-production
-      cancel-in-progress: false
-    steps:
-      - name: Deploy the tested commit over SSH
-        env:
-          HOST: ${{ secrets.ALTARE_HOST }}
-          PORT: ${{ secrets.ALTARE_PORT }}
-          HOST_KEY: ${{ secrets.ALTARE_HOST_KEY }}
-          PRIVATE_KEY: ${{ secrets.ALTARE_SSH_KEY }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$HOST" =~ ^[a-zA-Z0-9.-]+$ && "$PORT" =~ ^[0-9]+$ ]] || exit 1
-          umask 077
-          keys=$(mktemp -d)
-          trap 'rm -f "$keys/id" "$keys/hosts"; rmdir "$keys"' EXIT
-          printf '%s\n' "$PRIVATE_KEY" | tr -d '\r' > "$keys/id"
-          printf 'cinewatch-altare %s\n' "$HOST_KEY" | tr -d '\r' > "$keys/hosts"
-          unset PRIVATE_KEY
-          ssh -T -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=20 \
-            -o ServerAliveInterval=30 -o StrictHostKeyChecking=yes \
-            -o HostKeyAlias=cinewatch-altare -o UserKnownHostsFile="$keys/hosts" \
-            -i "$keys/id" -p "$PORT" "cinewatch@$HOST" "deploy $GITHUB_SHA"
-      - name: Check public website and API
-        shell: bash
-        run: |
-          status=$(curl -fsS --retry 3 --max-time 30 https://cinewatch.doodle-ai.me/ -o /dev/null -w '%{http_code}')
-          test "$status" = 200
-          curl -fsS --retry 3 --max-time 30 https://cinewatch.doodle-ai.me/api/moods |
-            python3 -c 'import json, sys; sys.exit(0 if json.load(sys.stdin).get("version") else "Missing catalog version")'
