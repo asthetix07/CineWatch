@@ -2,8 +2,8 @@
 import {useEffect,useState,useRef} from "react";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
-import {Bookmark,Heart,Eye,EyeOff,Star,Film,ArrowRight,ChevronRight,ChevronLeft,Sparkles,
-  Dices,Compass,FlaskConical,House,Users,ArrowUpRight,Clapperboard} from "lucide-react";
+import {Bookmark,Heart,Eye,EyeOff,Star,ArrowRight,ChevronRight,ChevronLeft,Sparkles,
+  Dices,Compass,FlaskConical,House,Users,ArrowUpRight,Clapperboard,MoveRight,Check} from "lucide-react";
 import {Poster,Artwork} from "./artwork";
 import {MoodButton} from "./moods";
 import {motionAllowed,useReorder} from "./motion";
@@ -15,7 +15,8 @@ export function Header(){
   const path = usePathname();
   const header=useRef();
   useEffect(()=>{
-    function scroll(){header.current?.style.setProperty("--shade",String(.56+.24*Math.min(scrollY/120,1)));}
+    const node=header.current;
+    function scroll(){node.toggleAttribute("data-scrolled",window.scrollY>16);}
     scroll();
     window.addEventListener("scroll",scroll,{passive:true});
     return ()=>window.removeEventListener("scroll",scroll);
@@ -29,21 +30,33 @@ export function Header(){
   </div></header>;
 }
 
-export function Actions({movie,compact=false}) {
+export function Actions({movie,compact=false,labeled=false}) {
   const {items,toggle} = useLibrary();
-  return <div className="actions">{Object.keys(lists).map((key,i)=>{
+  return <div className={labeled?"actions list-actions":"actions"}>{Object.keys(lists).map((key,i)=>{
     if (compact && i>0) return null;
     const Icon = [Bookmark,Eye,Heart,EyeOff][i];
     const enabled = !!items[movie.tmdb_id]?.[key];
     const label = (enabled?"Remove from ":"Add to ")+lists[key]+" — "+movie.title;
     return <button key={key} data-list={key} title={label} aria-label={label} aria-pressed={enabled} onClick={()=>toggle(movie,key)}>
-      <Icon size={compact?18:19} fill={enabled && [0,2].includes(i)?"currentColor":"none"}/></button>;
+      <Icon size={compact?18:19} fill={enabled && [0,2].includes(i)?"currentColor":"none"}/>
+      {labeled&&<>{lists[key]}<span className="list-check" aria-hidden="true">{enabled&&<Check size={13} strokeWidth={3}/>}</span></>}
+    </button>;
   })}</div>;
+}
+// Keep explanations in viewer language for both the preview and the expanded list.
+const explanations={
+  "Balances both viewers’ mood scores using their harmonic mean.":"This pick takes both of your moods into account.",
+  "Shares story terms with your reference movie.":"The story has things in common with the movie you chose.",
+  "Overlaps with preferences on this device.":"It matches movies you’ve liked or saved.",
+  "Strong viewer ratings with less mainstream attention.":"A lesser-known film that viewers rated highly.",
+  "Selected using the available ranking signals.":"It fits your choices for tonight."
+};
+export function reasonText(reason){
+  return explanations[reason]||reason;
 }
 export function Why({m}) {
   return m.reasons?.length ? <details className="why"><summary>Why this movie?</summary>
-    {m.reasons.map(t=><p key={t}>{t}</p>)}
-    {Object.entries(m.signals||{}).map(([s,x])=><label key={s}>{s}<meter value={x}/>{x.toFixed(2)}</label>)}
+    {m.reasons.map(t=><p key={t}>{reasonText(t)}</p>)}
   </details>:null;
 }
 export function Meta({m}) {
@@ -74,7 +87,12 @@ export function Grid({movies=[],ranked=false,rail=false,original}) {
   return <div ref={root} className={rail?"rail":ranked?"grid ranked":"grid"}>
     {movies.map(m=><article className="tile" data-movie={m.tmdb_id} key={m.tmdb_id}>
       <div className="poster">
-        <MovieButton id={m.tmdb_id} aria-label={"View "+m.title}><Poster m={m}/></MovieButton>
+        <MovieButton id={m.tmdb_id} aria-label={"View "+m.title}>
+          <Poster m={m}/>
+          <span className="poster-preview" aria-hidden="true">
+            <span>{m.genres?.slice(0,2).map(g=>g.name).join(" · ")||"View film"}</span><ArrowUpRight size={18}/>
+          </span>
+        </MovieButton>
         {m.vote_average>0 && <span className="rating"><Star size={13} fill="currentColor"/>{m.vote_average.toFixed(1)}</span>}
         {!ranked && <Actions movie={m} compact/>}
       </div>
@@ -83,7 +101,7 @@ export function Grid({movies=[],ranked=false,rail=false,original}) {
       <Meta m={m}/>
       {ranked && <>
         <small>{[m.genres?.map(g=>g.name).join(" · "),m.vote_count?m.vote_count.toLocaleString("en-US")+" votes":null].filter(Boolean).join(" · ")}</small>
-        <p>{m.reasons?.[0]}</p><Why m={m}/><Actions movie={m}/>
+        <p>{reasonText(m.reasons?.[0])}</p><Why m={m}/><Actions movie={m}/>
       </>}
       {!ranked && items[m.tmdb_id]?.watched && <small>Watched</small>}
     </article>)}
@@ -94,12 +112,18 @@ export function Shelf({title,movies,href,kicker,subtitle}) {
   const box = useRef();
   const {items} = useLibrary();
   const visible = movies?.filter(m=>m && !items[m.tmdb_id]?.hidden && !items[m.tmdb_id]?.watched);
+  const indicator=useRef(null);
   const [edges,setEdges]=useState([true,false]);
   useEffect(()=>{
     const row=box.current?.querySelector(".rail");
-    if(!row) return;
+    const thumb=indicator.current;
+    if(!row || !thumb) return;
     function measure(){
-      const left=row.scrollLeft<2,right=Math.ceil(row.scrollLeft+row.clientWidth)>=row.scrollWidth-1;
+      if(!row.clientWidth || !row.isConnected)return;
+      const {clientWidth,scrollWidth,scrollLeft}=row;
+      const left=scrollLeft<2,right=Math.ceil(scrollLeft+clientWidth)>=scrollWidth-1;
+      const width=clientWidth/scrollWidth;
+      thumb.style.transform="translateX("+(100*scrollLeft/scrollWidth)+"%) scaleX("+width+")";
       setEdges(prev=>prev[0]===left&&prev[1]===right?prev:[left,right]);
     }
     measure();
@@ -124,8 +148,9 @@ export function Shelf({title,movies,href,kicker,subtitle}) {
     next?.querySelector(".poster > button")?.focus();
   }
   return <section className="shelf" ref={box} aria-label={title} onKeyDown={keys}>
-    <div className="row spread"><div>{kicker && <b>{kicker}</b>}<h2>{title}</h2>{subtitle&&<small>{subtitle}</small>}</div>
-      <div className="row">{href&&<Link className="accent" href={href}>View all <ArrowRight size={15}/></Link>}
+    <div className="row spread shelf-heading"><div>{kicker && <b>{kicker}</b>}<h2>{title}</h2>{subtitle&&<small>{subtitle}</small>}</div>
+      <span className="shelf-meter" aria-hidden="true"><span ref={indicator}/></span>
+      <div className="row shelf-controls">{href&&<Link className="accent" href={href}>View all <ArrowRight size={15}/></Link>}
       <button className="round" disabled={edges[0]} onClick={()=>move(-1)} aria-label={"Previous "+title}><ChevronLeft size={18}/></button>
       <button className="round" disabled={edges[1]} onClick={()=>move(1)} aria-label={"Next "+title}><ChevronRight size={18}/></button></div>
     </div>
@@ -133,24 +158,24 @@ export function Shelf({title,movies,href,kicker,subtitle}) {
   </section>;
 }
 
-export function Hero() {
+export function Hero({movie}) {
   const router=useRouter();
   const [choice,select]=useState("");
   const quick=[["comfort","Comfort"],["laughter","Laugh"],["excitement","Thrills"],
     ["romance","Romance"],["escapism","Escape"],["mind_bending","Mind-bending"]];
   return <>
     <section className="hero">
-      <Artwork kind="art" src="https://image.tmdb.org/t/p/w1280/8sNiAPPYU14PUepFNeSNGUTiHW.jpg" priority/>
+      <div className="scene" aria-hidden="true"><Artwork kind="art" src={"https://image.tmdb.org/t/p/w1280"+movie.backdrop} priority/></div>
       <div className="copy">
-        <b><Sparkles size={15}/> Mood-based discovery</b>
-        <h1>What are you in<br/>the mood for <em>tonight?</em></h1>
+        <b>Mood-based discovery</b>
+        <h1><span>What are you in </span><span>the mood for </span><em>tonight?</em></h1>
         <p>Pick a mood and get a shortlist made for your evening.</p>
         <div className="row">
-          <Link href="/mood" className="primary"><Sparkles size={18}/>Find my movie</Link>
+          <Link href="/mood" className="primary">Find my movie <MoveRight size={21}/></Link>
           <Link href="/surprise" className="secondary"><Dices size={19}/>Surprise me</Link>
         </div>
       </div>
-      <MovieButton id={157336} className="credit"><Clapperboard size={15}/>Interstellar <span>2014</span><ArrowUpRight size={15}/></MovieButton>
+      <MovieButton id={movie.id} className="credit"><Clapperboard size={16}/><strong>{movie.title}</strong> <span>{movie.year}</span><ArrowUpRight size={16}/></MovieButton>
     </section>
     <div className="quick row"><strong>Quick moods</strong>
       {quick.map(([value,name])=><MoodButton name={value} selected={choice===value} key={value} onClick={()=>{
@@ -168,7 +193,7 @@ function librarySummary(picks) {
   return "Based on "+sources.filter(Boolean).join(" and ");
 }
 
-export function Personalized() {
+export function usePersonalized() {
   const {ready,items} = useLibrary();
   const [picks,setPicks] = useState(null);
   const [unavailable,setUnavailable]=useState(false);
@@ -189,11 +214,8 @@ export function Personalized() {
       .catch(()=>{if(!ctrl.signal.aborted) setSimilar([]);});
     return ()=>ctrl.abort();
   },[ready,items,attempt]);
-  const movies=picks?.results?.filter(m=>!items[m.tmdb_id]);
-  return <>
-    {unavailable&&<p className="notice" role="status">Couldn’t refresh your picks. <button className="accent" onClick={()=>retry(attempt+1)}>Retry</button></p>}
-    <Shelf title="Picked for you" movies={movies} subtitle={librarySummary(picks)}/>
-    {favorite&&<Shelf title={"Because you liked "+favorite.title} movies={similar}/>}</>;
+  return {movies:picks?.results?.filter(m=>!items[m.tmdb_id]),subtitle:librarySummary(picks),
+    favorite,similar,unavailable,retry:()=>retry(attempt+1)};
 }
 
 export function ReferenceActions({movie}) {
@@ -204,8 +226,8 @@ export function ReferenceActions({movie}) {
   }
   return <div className="row reference-actions">
     <Actions movie={movie}/>
-    {movie.indexed ? <><button className="primary" onClick={()=>run("/mood?edit=1")}>Use as reference</button>
+    {movie.indexed ? <><button className="primary" onClick={()=>run("/mood?edit=1")}>Find movies like this</button>
       <button className="secondary" onClick={()=>run("/compare")}>Compare in Lab</button></> :
-      <small>Reference matching is available for indexed releases.</small>}
+      <small>We can’t find similar stories for this movie yet.</small>}
   </div>;
 }

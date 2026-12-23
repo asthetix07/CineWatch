@@ -43,7 +43,7 @@ export function LibraryProvider({children}) {
     save(copy);
   }
   return <Library.Provider value={{ready,items,toggle,save}}>
-    {warning && <p role="alert">Storage is full or disabled. Changes will last only for this visit.</p>}
+    {warning && <p role="alert">We can’t save changes in this browser. They’ll last only for this visit.</p>}
     {children}
   </Library.Provider>;
 }

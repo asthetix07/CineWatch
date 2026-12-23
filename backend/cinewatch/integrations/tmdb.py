@@ -39,12 +39,18 @@ class TMDB:
         self.client = client
 
     async def get(self,path,**params):
+        token = (os.getenv("TMDB_READ_TOKEN") or "").strip()
         key = (os.getenv("TMDB_API_KEY") or "").strip()
-        if not key:
+        if token:
+            headers = {"Authorization": f"Bearer {token}"}
+        elif key:
+            headers = {}
+            params["api_key"] = key
+        else:
             raise HTTPException(503,"Live movie data unavailable")
         try:
             response = await self.client.get("https://api.themoviedb.org/3/"+path,
-                params=dict(params,language="en-US",api_key=key))
+                params=dict(params,language="en-US"),headers=headers)
             if response.status_code == 404 and re.fullmatch(r"movie/\d+", path):
                 raise HTTPException(404, "Movie not found")
             response.raise_for_status()
@@ -90,6 +96,27 @@ class TMDB:
                 return dict(local,offline=True)
             raise
 
+    async def candidates(self,category):
+        """Public inputs for homepage rotation. No viewer data is cached here."""
+        if category=="gems":
+            movies = await self.feed("gems",400,1,None,None,None)
+        elif category=="top_rated":
+            # Keep live top-rated titles without fetching many pages from TMDB.
+            movies = await self.feed("top_rated",20,1,None,None,None)
+            c = optional_catalog()
+            if c:
+                movies += c.cards(top(c.quality,150))
+            unique = {}
+            for m in movies:
+                unique.setdefault(m["tmdb_id"],m)
+            movies = list(unique.values())[:150]
+        else:
+            raise HTTPException(400,"Invalid candidate category")
+        # Only send fields used for selection, rendering or saving a movie.
+        fields = ("tmdb_id","title","release_date","original_language","runtime",
+                  "vote_average","poster_url","genres","moods","collection_id")
+        return [{k:m[k] for k in fields if k in m} for m in movies]
+
     async def feed(self,category,limit,page,region,genre,language):
         if category not in {"popular","top_rated","now_playing","upcoming","trending","gems"}:
             raise HTTPException(400,"Invalid category")
@@ -108,7 +135,10 @@ class TMDB:
             c = catalog()
             scores = c.quality.copy() if category in ("top_rated","gems") else c.f["popularity"].copy()
             if category=="gems":
-                scores[(c.novelty<.40)|(c.f["vote_count"]<80)|(c.quality<.65)] = -1
+                # Keep the shelf and its View all page on the same discovery rules.
+                votes = c.f["vote_count"]
+                scores = .8*c.quality + .2*c.novelty
+                scores[(c.novelty<.32)|(votes<80)|(votes>1500)|(c.quality<.65)] = -1
             if genre:
                 if genre not in GENRES:
                     raise HTTPException(400,"Unknown genre")

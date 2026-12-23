@@ -19,7 +19,7 @@ export function Choices({options,value=[],update,max=2}) {
 }
 
 export function Reference({value,update}) {
-  return value ? <button className="chip chosen-reference" onClick={()=>update(null)}>{value.title} {value.release_date&&"("+value.release_date.slice(0,4)+")"} <X size={16}/></button> :
+  return value ? <button className="chip chosen-reference" aria-label={"Remove "+value.title} onClick={()=>update(null)}>{value.title} {value.release_date&&"("+value.release_date.slice(0,4)+")"} <X size={16}/></button> :
     <SearchBox onPick={update}/>;
 }
 
@@ -81,7 +81,7 @@ export default function Quiz({edit,two,initialOptions}) {
           {["alone","partner","friends","family"].map(k=><option key={k} value={k}>{k[0].toUpperCase()+k.slice(1)}</option>)}
         </select>
       </label>
-      {prefs.company==="family"&&<p>Check age ratings before watching. Family preferences influence ranking only.</p>}
+      {prefs.company==="family"&&<p>Some movies may still be unsuitable for children. Check age ratings before watching.</p>}
       <Languages codes={options.languages} value={prefs.languages} update={v=>pref("languages",v)}/>
       <details className="extra"><summary>Intensity, release period & excluded genres</summary>
       {choice("intensity","Intensity",["light","balanced","intense"].map(k=>[k,k[0].toUpperCase()+k.slice(1)]))}
@@ -90,7 +90,7 @@ export default function Quiz({edit,two,initialOptions}) {
       <fieldset><legend>Exclude genres</legend>
         <Choices options={options.genres} max={19} value={prefs.excluded_genres?.map(String)} update={v=>pref("excluded_genres",v.map(Number))}/></fieldset>
       </details>
-      <fieldset><legend>Reference movie · optional</legend><Reference value={q.reference} update={v=>set({...q,reference:v})}/></fieldset>
+      <fieldset><legend>A movie you like · optional</legend><Reference value={q.reference} update={v=>set({...q,reference:v})}/></fieldset>
     </>}
     </div>
     <div className="row spread controls">

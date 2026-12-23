@@ -1,0 +1,65 @@
+/* Keep decorative motion independent of layout. */
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:scroll()) and (animation-range:entry 0% entry 100%){
+    .atmosphere:before,.atmosphere:after{
+      animation:light-shift linear both;
+      animation-timeline:scroll(root block)
+    }
+    .atmosphere:after{animation-direction:reverse}
+    /* Start at the edge of the screen, independent of sticky-header scroll padding. */
+    .hero,.featured{view-timeline:--still block;view-timeline-inset:0}
+    .hero .scene,.featured>.art{
+      animation:drift linear both;
+      animation-timeline:--still;
+      animation-range:exit 0% exit 95%
+    }
+    .featured>.art{--drift:5%}
+    .shelf-heading,.providers,.callout,.management,.prose h2{
+      animation:arrive var(--ease) both;
+      animation-timeline:view(block);
+      animation-range:entry 0% entry 95%
+    }
+  }
+  .lab-wave svg{animation:lab-flow 12s linear infinite,lab-swell 6s ease-in-out infinite alternate}
+  .quick .chip,.question .mood{
+    animation:choose .44s var(--in) backwards;
+    animation-delay:calc(22ms * var(--step,0))
+  }
+  :is(.quick,.mood-options) .chip:nth-child(2){--step:1}
+  :is(.quick,.mood-options) .chip:nth-child(3){--step:2}
+  :is(.quick,.mood-options) .chip:nth-child(4){--step:3}
+  :is(.quick,.mood-options) .chip:nth-child(5){--step:4}
+  :is(.quick,.mood-options) .chip:nth-child(n+6){--step:5}
+  .mood svg:first-child,.primary svg,.accent svg,.round svg,.brand img{
+    transition:transform var(--card) var(--in)
+  }
+  .featured .essentials,.featured .synopsis{animation:rise .46s var(--in) .05s backwards}
+  .featured .synopsis{animation-delay:.10s}
+  .featured>.poster{animation:choose .5s var(--in)}
+  .actions button{position:relative}
+  /* The expanding ring belongs to icon buttons. Full-width list rows use their checkmark. */
+  .actions:not(.list-actions) button[aria-pressed=true]:after{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    border:1px solid var(--accent);animation:confirm .45s var(--ease) both
+  }
+  @media(hover:hover) and (pointer:fine){
+    .hero .primary:hover svg,.shelf .accent:hover svg{transform:translateX(4px)}
+    .hero .secondary:hover svg{transform:rotate(-14deg)}
+    .round:first-of-type:enabled:hover svg{transform:translateX(-2px)}
+    .round:last-of-type:enabled:hover svg{transform:translateX(2px)}
+    .mood:enabled:hover>svg:first-child{transform:translateY(-2px) rotate(-6deg) scale(1.09)}
+    .mood-options .mood:enabled:hover:before{opacity:.75;transform:none}
+    .brand:hover img{transform:translateX(2px)}
+  }
+}
+@keyframes light-shift{
+  from{transform:translate(27%,-20%);opacity:.58}
+  52%{transform:translate(5%,14%);opacity:1}
+  to{transform:translate(-29%,26%);opacity:.45}
+}
+@keyframes drift{to{transform:translateY(var(--drift,9%)) scale(1.04)}}
+@keyframes arrive{from{opacity:.36;translate:0 12px}}
+@keyframes choose{from{opacity:0;translate:0 9px}}
+@keyframes lab-flow{from{translate:-33.333333% 0}to{translate:0 0}}
+@keyframes lab-swell{from{scale:1 .82}to{scale:1 1}}
+@keyframes confirm{from{opacity:.8;transform:scale(.9)}to{opacity:0;transform:scale(1.28)}}

@@ -13,7 +13,7 @@ export default async function SearchPage({searchParams}) {
   const result=query&&await get("/tmdb/search",{query,page:n}).catch(()=>null);
   return <>
     <b>Movie search</b><h1>{query?"Results for “"+query+"”":"Search movies"}</h1>
-    {result?.offline && <p className="catalog">Showing local titles while TMDB is unavailable.</p>}
+    {result?.offline && <p className="catalog">Some movies may be missing from these results.</p>}
     {result?.cards?.length?<Grid movies={result.cards}/>:<div className="empty" role="status">{!query?"Use the search box above.":result?"No matches. Try the original title or a different year.":"Search unavailable. Try again."}{query&&!result?<a className="accent" href={"/search?"+new URLSearchParams({q:query,page:n})}>Retry</a>:<Link className="accent" href="/discover">Explore movies</Link>}</div>}
     <div className="row pagination">{n>1&&<Link className="chip" href={"/search?"+new URLSearchParams({q:query,page:n-1})}>Previous page</Link>}
     {n<Math.min(result?.total_pages||0,10)&&<Link className="chip" href={"/search?"+new URLSearchParams({q:query,page:n+1})}>Next page</Link>}</div>

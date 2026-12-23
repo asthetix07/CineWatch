@@ -23,7 +23,7 @@ BASE = dict(desired_moods=["comfort"], current_moods=["stressed"])
 
 class APITest(unittest.TestCase):
     def setUp(self):
-        self.env=patch.dict(os.environ,TMDB_API_KEY="",OPENROUTER_API_KEY="",INTERNAL_API_SECRET="",AI_RERANK_ENABLED="true")
+        self.env=patch.dict(os.environ,TMDB_READ_TOKEN="",TMDB_API_KEY="",OPENROUTER_API_KEY="",INTERNAL_API_SECRET="",AI_RERANK_ENABLED="true")
         self.env.start()
         self.addCleanup(self.env.stop)
         self.client=self.enterContext(TestClient(app))
@@ -41,6 +41,38 @@ class APITest(unittest.TestCase):
 
     def test_catalog_ids_are_not_published(self):
         self.assertEqual(self.client.get("/catalog/movie-ids").status_code, 404)
+
+    def test_home_candidate_pools(self):
+        c=catalog()
+        top=self.client.get("/home?category=top_rated&candidates=true").json()
+        gems=self.client.get("/home?category=gems&candidates=true").json()
+        self.assertEqual(len(top),150)
+        self.assertTrue(300<=len(gems)<=400)
+        for pool in (top,gems):
+            self.assertEqual(len(pool),len({m["tmdb_id"] for m in pool}))
+            self.assertTrue(all("backdrop_url" not in m for m in pool))
+        ix=[c.by_id[m["tmdb_id"]] for m in gems]
+        votes=c.f["vote_count"][ix]
+        self.assertTrue(np.all((votes>=80)&(votes<=1500)))
+        self.assertTrue(np.all((c.quality[ix]>=.65)&(c.novelty[ix]>=.32)))
+        score=.8*c.quality[ix]+.2*c.novelty[ix]
+        self.assertTrue(np.all(np.diff(score)<=0))
+        page=self.client.get("/home?category=gems&limit=20&page=2").json()
+        self.assertEqual([m["tmdb_id"] for m in page],[m["tmdb_id"] for m in gems[20:40]])
+        self.assertEqual(self.client.get("/home?category=trending&candidates=true").status_code,400)
+
+    def test_live_top_candidates_merge_with_catalog(self):
+        os.environ["TMDB_READ_TOKEN"]="test"
+        def handler(req):
+            self.assertEqual(req.url.path,"/3/movie/top_rated")
+            return httpx.Response(200,json={"results":[dict(id=999999999,title="New release"),
+                dict(id=238,title="The Godfather"),dict(id=998888888,title="Excluded",adult=True)]})
+        self.mock(handler)
+        movies=self.client.get("/home?category=top_rated&candidates=true").json()
+        ids=[m["tmdb_id"] for m in movies]
+        self.assertEqual(ids[:2],[999999999,238])
+        self.assertNotIn(998888888,ids)
+        self.assertEqual(len(set(ids)),150)
 
     def test_legacy_pickle_search(self):
         r=self.client.get("/recommend/tfidf?title=Inception").json()
@@ -153,12 +185,24 @@ class APITest(unittest.TestCase):
     def test_tmdb_request(self):
         os.environ["TMDB_API_KEY"]="test"
         def handler(req):
+            self.assertEqual(req.url.params["api_key"],"test")
+            self.assertNotIn("authorization",req.headers)
             self.assertEqual(req.url.params["primary_release_year"],"1984")
             return httpx.Response(200,json={"results":[dict(id=841,title="Dune")]})
         self.mock(handler)
         r=self.client.get("/tmdb/search?query=Dune%201984").json()
         self.assertEqual(r["results"][0]["id"],841)
         self.assertEqual(r["cards"][0]["tmdb_id"],841)
+
+    def test_tmdb_bearer_takes_precedence(self):
+        os.environ.update(TMDB_READ_TOKEN="read-token",TMDB_API_KEY="old-key")
+        def handler(req):
+            self.assertEqual(req.headers["authorization"],"Bearer read-token")
+            self.assertNotIn("api_key",req.url.params)
+            self.assertNotIn("read-token",str(req.url))
+            return httpx.Response(200,json={"results":[]})
+        self.mock(handler)
+        self.assertEqual(self.client.get("/home?category=now_playing").json(),[])
 
     def test_movie_not_found_and_fallback(self):
         os.environ["TMDB_API_KEY"]="test"
