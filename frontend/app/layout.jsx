@@ -18,7 +18,9 @@ export const metadata = {
 export const viewport = {themeColor:"#140b09",viewportFit:"cover",interactiveWidget:"resizes-content"};
 export default function Layout({children}) {
   return <html lang="en" className={[inter.variable,jakarta.variable,serif.variable,mono.variable].join(" ")}>
-    <body><LibraryProvider>
+    <body>
+      <div className="atmosphere" aria-hidden="true"/>
+      <LibraryProvider>
       <a href="#content" className="skip">Skip to content</a>
       <Header/><main id="content">{children}</main>
       <footer><Link href="/about">About Cinewatch</Link><span>Movie data and artwork by <a href="https://www.themoviedb.org/">TMDB</a></span></footer>

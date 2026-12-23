@@ -7,7 +7,9 @@ export function Artwork({src,kind="poster",title,priority=false,sizes}) {
   const [broken,fail]=useState(null);
   // An SSR image can finish (or fail) before React attaches event handlers.
   const checkImage=useCallback(node=>{
-    if(node?.complete&&!node.naturalWidth)fail(src);
+    if(!node?.complete)return;
+    if(node.naturalWidth)node.classList.add("loaded");
+    else fail(src);
   },[src]);
   const backdrop=kind==="art";
   if(!src || broken===src) return backdrop ? null :

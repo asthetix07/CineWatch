@@ -1,33 +1,25 @@
-import report from "../benchmark.json";
-import {get} from "../api";
+import Link from "next/link";
 import {pageMetadata} from "../seo";
 
 export const metadata = pageMetadata("/about", "How Cinewatch Recommends Movies",
-  "Learn how Cinewatch matches movies to your mood, compares stories and uses your favorites. Explore the benchmark results and how your data is stored.");
+  "Learn how your mood, favorite stories and saved movies shape your picks, and what happens when you compare with AI.");
 
-export const dynamic = "force-dynamic";
-
-export default async function About(){
-  const catalog=await get("/health/catalog").catch(()=>null);
+export default function About(){
   return <section className="prose">
-    <b>Behind Cinewatch</b><h1>How your picks work</h1>
-    {catalog&&<p>Story search covers {catalog.rows.toLocaleString("en-US")} movies. Mood matching covers {catalog.verified.toLocaleString("en-US")} releases with verified IDs and metadata.</p>}
-    <p>Cinewatch estimates tone from genres, intensity and words in movie descriptions. For example, comedy and family films get a boost for comfort, while horror and thrillers move down. TF-IDF gives extra weight to distinctive words shared with a mood description or reference film.</p>
-    <p>FastAPI filters the catalog before combining story, mood, genres, ratings, novelty and preferences. The Lab lets you change the weights. Compare with AI sends a generic description of your desired movie experience and up to 30 movie descriptions through OpenRouter. <a href="https://openrouter.ai/nvidia/nemotron-3.5-rerank-8b:free">NVIDIA’s free reranker</a> logs requests. Current feelings, viewing history and personal taste scores stay out of that request.</p>
-    <p>Picked for you compares movie descriptions with stories from your favorites and bookmarks. Favorites carry more weight. A movie on both lists counts once as a favorite. Hidden movies stay out of the story profile.</p>
-    <h2>Privacy and storage</h2>
-    <p>Movie lists live in this browser. Cinewatch sends favorite and bookmark IDs, relevant exclusions and aggregate taste scores to its recommendation service. Quiz answers stay in this tab between visits. Reset your data in My movies.</p>
-    <h2 id="benchmark">Recommendation benchmark</h2>
-    {catalog&&catalog.version!==report.catalog&&<p className="notice">The benchmark below covers an earlier catalog.</p>}
-    <p>Catalog {report.catalog} · {report.verified.toLocaleString("en-US")} enriched movies · {report.cases} test scenarios. Warm local comparisons took {report.comparison_ms.p50} ms at the median and {report.comparison_ms.p95} ms at the 95th percentile. These measurements exclude network time.</p>
-    {["held_out_mood","held_out_seeded"].map(group=><section key={group}>
-      <h3>{group.endsWith("seeded")?"With a reference movie":"Mood only"} · 40 held-out cases</h3>
-      <div className="table-wrap" tabIndex={0} role="region" aria-label="Scrollable benchmark results"><table><thead><tr>{["Method","Filters met","Diversity","Coverage","Overlap with hybrid","P@5","nDCG@10"].map(k=><th scope="col" key={k}>{k}</th>)}</tr></thead>
-      <tbody>{Object.entries(report.groups[group]).map(([k,row])=><tr key={k}><th scope="row">{k}</th>
-        {["constraints","diversity","coverage","overlap"].map(v=><td key={v}>{(row[v]*100).toFixed(1)}%</td>)}
-        <td>{row.precision??"—"}</td><td>{row.ndcg??"—"}</td></tr>)}</tbody></table></div>
-    </section>)}
-    <p>Coverage measures unique films returned across scenarios. Diversity measures how different the genres are within a list. Relevance metrics require independent human grades. No live AI benchmark has been run.</p>
+    <b>About Cinewatch</b><h1>How your picks work</h1>
+    <p>Start with how you want to feel. If you want something comforting, a warm comedy might come first. If you want to stay on the edge of your seat, you might see a thriller instead.</p>
+    <h2>Make the list yours</h2>
+    <p>Set a time limit, choose languages or skip genres in the <Link href="/mood">mood quiz</Link>. Watching together? Choose a mood each and we’ll look for movies that suit you both.</p>
+    <p>Save movies you’d like to see and mark your favorites. We look for similar stories, giving your favorites more say. Movies you’ve watched or hidden stay out of your picks.</p>
+    <h2>Compare your options</h2>
+    <p>In the <Link href="/compare">Recommendation Lab</Link>, <strong>For you</strong> combines your mood with your taste and viewer ratings. <strong>By mood</strong> focuses on how you want to feel. Choose a movie you like to see <strong>Similar stories</strong>.</p>
+    <p>Open <strong>What matters most?</strong> to change your mix. For example, move the Hidden gems slider up to give lesser-known movies a better chance.</p>
+    <h2>What happens when I compare with AI?</h2>
+    <p>If you confirm, an outside service takes a second look at up to 30 movies we’ve already picked. It receives movie details and a description of the kind of film you want. It keeps a record of that information.</p>
+    <p>We leave out your current feelings, viewing history, saved lists and the movie you chose for similar stories. You can always return to your original picks.</p>
+    <h2>Your lists and privacy</h2>
+    <p>Your lists stay in this browser. To find matches, Cinewatch uses your choices, the movies you save or exclude and the kinds of films you like. Your quiz answers stay in this tab.</p>
+    <p>In <Link href="/watchlist">My movies</Link>, you can back up your library, clear your data or share a list. Anyone with the link can see up to ten movies you selected. Changes to your library won’t change a link you’ve already shared.</p>
     <h2>Credits</h2>
     <p><a href="https://www.themoviedb.org/"><strong className="tmdb">TMDB</strong></a></p>
     <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>

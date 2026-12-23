@@ -50,11 +50,11 @@ export default async function Page({searchParams}) {
         {Object.entries(opts.genres).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select>
       <select className={filters.language?"filtered":""} aria-label="Original language" name="language" defaultValue={filters.language||""}><option value="">All languages</option>
         {opts.languages.map(k=><option key={k} value={k}>{k==="cn"?"Cantonese":language.of(k)}</option>)}</select>
-      <button className="secondary">Filter local catalog</button>
+      <button className="secondary">Apply filters</button>
       {!!Object.keys(filters).length&&<Link className="accent" href={discoverUrl(category)}>Clear filters</Link>}
     </form>}
-    {movies?.[0]?.source==="catalog"&&<p className="catalog">Showing the local catalog. {category==="trending"&&"Live trends unavailable."}</p>}
-    {movies?.length?<Grid movies={movies}/>:<div className="empty" role="status">{movies?"No more movies found.":"This feed is unavailable. Try another category."}{!movies?<a className="accent" href={url(page)}>Retry</a>:<Link href="/discover" className="accent">All movies</Link>}</div>}
+    {movies?.[0]?.source==="catalog"&&category==="trending"&&<p className="catalog">This week’s trends aren’t available. Here are some popular movies instead.</p>}
+    {movies?.length?<Grid movies={movies}/>:<div className="empty" role="status">{movies?"No more movies found.":"We couldn’t load these movies. Try another category."}{!movies?<a className="accent" href={url(page)}>Retry</a>:<Link href="/discover" className="accent">All movies</Link>}</div>}
     <div className="row controls pagination">{page>1&&<Link className="chip" href={url(page-1)}>Previous</Link>}
       <span aria-current="page">Page {page}</span>
       {movies?.length===20 && page<500&&<Link className="chip" href={url(page+1)}>Next</Link>}</div>

@@ -18,7 +18,10 @@ async def home(
     region: str | None = Query(None, pattern="^[A-Z]{2}$"),
     genre: int | None = None,
     language: str | None = Query(None, pattern="^[a-z]{2}$"),
+    candidates: bool = False,
 ):
+    if candidates:
+        return await api.candidates(category)
     return await api.feed(category, limit, page, region, genre, language)
 
 

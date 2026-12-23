@@ -35,7 +35,7 @@ export default function SearchBox({onPick}) {
   useEffect(()=>{
     if(onPick)return;
     function shortcut(e){
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();open();}
+      if(!document.querySelector("dialog[open]")&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();open();}
     }
     window.addEventListener("keydown",shortcut);
     return ()=>window.removeEventListener("keydown",shortcut);
@@ -66,7 +66,7 @@ export default function SearchBox({onPick}) {
   }
   return <>
     {!onPick&&<button className="search-trigger" ref={trigger} aria-label="Search movies" onClick={open}><Search size={21}/></button>}
-    <form className={"searchbox picker"+(active?" open":"")} role="search" aria-label={onPick?"Reference":"Movies"}
+    <form className={"searchbox picker"+(active?" open":"")} role="search" aria-label={onPick?"Similar stories":"Movies"}
       onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setActive(false);}}
       onKeyDown={e=>{if(e.key==="Escape")close();}}
       onSubmit={e=>{e.preventDefault();choose(choices[index]||(onPick?items[0]:null));}}>
@@ -74,8 +74,8 @@ export default function SearchBox({onPick}) {
       <Search className="lens" size={18}/>
       <input type="text" role="combobox" aria-controls={active?id:undefined} aria-expanded={active}
         aria-activedescendant={activeId} aria-autocomplete="list" enterKeyHint="search"
-        ref={input} maxLength={120} placeholder={onPick?"Find a reference movie…":"Search movies…"}
-        aria-label={onPick?"Reference movie":"Search movies"} value={value} autoComplete="off"
+        ref={input} maxLength={120} placeholder={onPick?"Choose a movie you like…":"Search movies…"}
+        aria-label={onPick?"Choose a movie you like":"Search movies"} value={value} autoComplete="off"
         onFocus={()=>{setActive(true);setRecent(read("recent",[]));}}
         onChange={e=>{setValue(e.target.value);setActive(true);}}
         onKeyDown={e=>{
@@ -93,7 +93,7 @@ export default function SearchBox({onPick}) {
           </button>)}
         </div>
         {state==="loading"&&<Skeleton type="suggest" label="Searching movies"/>}
-        {state==="done"&&!items.length&&<p role="status">{onPick?"No indexed match. Try another film.":"No matching movies."}</p>}
+        {state==="done"&&!items.length&&<p role="status">{onPick?"We couldn’t match that title. Try another movie.":"No matching movies."}</p>}
         {state==="error"&&<button type="button" onClick={()=>setRetry(retry+1)}>Search failed. Retry</button>}
         {!q&&!onPick&&!!recent.length&&<button type="button" onClick={()=>{setRecent([]);write("recent",[]);}}>Clear history</button>}
         {onPick&&!q&&<p>Search by title and optional year.</p>}
