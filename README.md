@@ -151,9 +151,9 @@ Cinewatch considers several factors when finding movies for you.
 
 **Compare with AI** lets you explore an alternative ordering of your recommendations.
 
-When you choose this option, an external AI provider receives a general description of the kind of movie you want and up to 30 movie descriptions.
+When you choose this option, Cloudflare Workers AI receives a general description of the kind of movie you want and up to 30 movie descriptions.
 
-The provider logs these requests. Your current feelings and viewing history stay out of the comparison.
+Your current feelings, viewing history and saved lists stay out of the comparison.
 
 [Learn more about how your recommendations work →](https://cinewatch.doodle-ai.me/about)
 

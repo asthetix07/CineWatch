@@ -20,7 +20,7 @@ Use a **CPU runtime** and **Runtime → Run all**. Allow roughly 5–15 minutes 
 download, processing and packaging. The timer below measures your actual session.
 
 The notebook reads one [bulk TMDB dataset](https://www.kaggle.com/datasets/asaniczka/tmdb-movies-dataset-2023-930k-movies).
-It needs no TMDB, Google or OpenRouter API keys, GPU, existing pickle files or per-film requests.
+It needs no API keys, GPU, existing pickle files or per-film requests.
 Leave the CSV path blank for automatic download. If Kaggle is unavailable, upload the extracted
 CSV to Colab and enter its path below.
 

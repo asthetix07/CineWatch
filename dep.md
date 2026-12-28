@@ -154,14 +154,16 @@ Replace `https://cinewatch.example.com` with your intended HTTPS origin, without
 FRONTEND_ORIGIN=https://cinewatch.example.com
 TMDB_API_KEY=
 INTERNAL_API_SECRET=
-OPENROUTER_API_KEY=
+CLOUDFLARE_ACCOUNT_ID=
+CLOUDFLARE_API_TOKEN=
+CLOUDFLARE_RERANK_MODEL=@cf/baai/bge-reranker-base
 AI_RERANK_ENABLED=false
 AI_RERANK_TIMEOUT_SECONDS=5
 AI_MAX_CANDIDATES=30
 ```
 
 - The bundled catalog supports local search and recommendations with blank credentials. For live movie feeds and details, enter a TMDB API key privately in `backend/.env`. If the checked-out [backend example](backend/.env.example) includes `TMDB_READ_TOKEN`, that version also accepts a raw read token and gives it precedence over the v3 key.
-- Leave AI reranking disabled for the initial deployment. If enabling it later, use a separate random `INTERNAL_API_SECRET` shared by both server environments, keep the provider key in the backend only and enforce a trusted per-client rate limit on `POST /api/recommend/rerank`. Never use a `NEXT_PUBLIC_` variable for secrets.
+- Leave AI reranking disabled for the initial deployment. If enabling it later, use a separate random `INTERNAL_API_SECRET` shared by both server environments, keep the Cloudflare account ID and Workers AI token in the backend only and enforce a trusted per-client rate limit on `POST /api/recommend/rerank`. Never use a `NEXT_PUBLIC_` variable for secrets.
 
 In **SSH session A**, start one worker to limit memory use. Keep this process in the foreground during the frontend build.
 
