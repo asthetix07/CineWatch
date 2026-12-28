@@ -15,7 +15,7 @@ from backend.main import app
 from backend.cinewatch.catalog import Catalog, catalog, ROOT
 from backend.cinewatch.models import Profile
 from backend.cinewatch.ranking import signals
-from backend.cinewatch.integrations.openrouter import validate
+from backend.cinewatch.integrations.cloudflare import validate
 from backend.cinewatch.integrations.tmdb import split_query
 
 BASE = dict(desired_moods=["comfort"], current_moods=["stressed"])
@@ -23,7 +23,9 @@ BASE = dict(desired_moods=["comfort"], current_moods=["stressed"])
 
 class APITest(unittest.TestCase):
     def setUp(self):
-        self.env=patch.dict(os.environ,TMDB_READ_TOKEN="",TMDB_API_KEY="",OPENROUTER_API_KEY="",INTERNAL_API_SECRET="",AI_RERANK_ENABLED="true")
+        self.env=patch.dict(os.environ,TMDB_READ_TOKEN="",TMDB_API_KEY="",CLOUDFLARE_ACCOUNT_ID="",CLOUDFLARE_API_TOKEN="",
+                            CLOUDFLARE_RERANK_MODEL="",INTERNAL_API_SECRET="",AI_RERANK_ENABLED="true",
+                            AI_MAX_CANDIDATES="30",AI_RERANK_TIMEOUT_SECONDS="5")
         self.env.start()
         self.addCleanup(self.env.stop)
         self.client=self.enterContext(TestClient(app))
@@ -215,19 +217,21 @@ class APITest(unittest.TestCase):
         self.assertTrue(self.post("rerank")["fallback_used"])
 
     def test_reranker(self):
-        os.environ.update(OPENROUTER_API_KEY="key",INTERNAL_API_SECRET="secret")
+        os.environ.update(CLOUDFLARE_ACCOUNT_ID="account",CLOUDFLARE_API_TOKEN="key",INTERNAL_API_SECRET="secret")
         calls=[]
         def handler(req):
-            self.assertEqual(req.url.path,"/api/v1/rerank")
+            self.assertEqual(str(req.url),"https://api.cloudflare.com/client/v4/accounts/account/ai/run/@cf/baai/bge-reranker-base")
             payload=json.loads(req.content)
-            self.assertEqual(payload["model"],"nvidia/nemotron-3.5-rerank-8b:free")
+            self.assertEqual(set(payload),{"query","contexts","top_k"})
+            self.assertTrue(all(set(row)=={"text"} and row["text"] for row in payload["contexts"]))
             self.assertNotIn("stressed",payload["query"])
             self.assertEqual(req.headers["authorization"],"Bearer key")
-            n=len(payload["documents"])
-            self.assertLessEqual(n,30)
-            self.assertNotIn("taste",payload)
+            n=len(payload["contexts"])
+            self.assertEqual(n,30)
+            self.assertEqual(payload["top_k"],n)
             calls.append(n)
-            return httpx.Response(200,json={"results":[dict(index=i,relevance_score=i/n) for i in reversed(range(n))]})
+            rows=[dict(id=i,score=i/n) for i in reversed(range(n))]
+            return httpx.Response(200,json={"success":True,"result":{"response":rows}})
         self.mock(handler)
         local=self.post("hybrid",dict(BASE,limit=30))
         self.assertEqual(self.client.post("/recommend/rerank",json=BASE).status_code,403)
@@ -235,24 +239,44 @@ class APITest(unittest.TestCase):
         ai=self.post("rerank",secret="secret")
         self.assertEqual(ai["results"][0]["tmdb_id"],local["results"][-1]["tmdb_id"])
         self.assertEqual(len(calls),1)
+        self.assertEqual(len(ai["results"]),12)
+        self.assertEqual(ai["results"][0]["rank"],1)
+        self.assertAlmostEqual(ai["results"][0]["relevance_score"],29/30)
+        self.assertEqual(ai["model"],local["rerank_model"])
         self.assertFalse(ai["fallback_used"])
 
+    def test_configured_model_and_candidate_limit(self):
+        os.environ.update(CLOUDFLARE_ACCOUNT_ID="account",CLOUDFLARE_API_TOKEN="key",INTERNAL_API_SECRET="secret",
+                          CLOUDFLARE_RERANK_MODEL=" @cf/test/model ",AI_MAX_CANDIDATES="2")
+        def handler(req):
+            self.assertTrue(req.url.path.endswith("/ai/run/@cf/test/model"))
+            self.assertEqual(len(json.loads(req.content)["contexts"]),2)
+            rows=[dict(id=1,score=0.8),dict(id=0,score=0.2)]
+            return httpx.Response(200,json={"success":True,"result":{"response":rows}})
+        self.mock(handler)
+        self.assertEqual(self.client.get("/health/catalog").json()["rerank_model"],"@cf/test/model")
+        self.assertEqual(self.post("compare")["rerank_model"],"@cf/test/model")
+        self.assertTrue(self.post("rerank",secret="secret")["fallback_used"])
+        ai=self.post("rerank",dict(BASE,limit=1),secret="secret")
+        self.assertEqual(ai["model"],"@cf/test/model")
+        self.assertEqual(len(ai["results"]),1)
+
     def test_failure_fallback(self):
-        os.environ.update(OPENROUTER_API_KEY="key",INTERNAL_API_SECRET="secret")
+        os.environ.update(CLOUDFLARE_ACCOUNT_ID="account",CLOUDFLARE_API_TOKEN="key",INTERNAL_API_SECRET="secret")
         for status in (402,429,500,200,0):
             def handler(req):
                 if not status:
                     raise httpx.ReadTimeout("timeout")
-                return httpx.Response(status,json={"results":[dict(index=-1,relevance_score=0)]})
+                return httpx.Response(status,json={"success":False,"result":{"response":[]}})
             self.mock(handler)
             r=self.post("rerank",secret="secret")
             self.assertTrue(r["fallback_used"])
             self.assertEqual(r["results"],self.post("hybrid")["results"])
 
     def test_index_validation(self):
-        for indices,s in [([0,0],1),([0,2],1),([0,1],float("nan")),([-1,1],1)]:
+        for indices,s in [([0],1),([0,0],1),([0,2],1),([0,1],float("nan")),([-1,1],1),([False,1],1),([0,1],"1")]:
             with self.assertRaises(ValueError):
-                validate([dict(index=i,relevance_score=s) for i in indices],2)
+                validate({"success":True,"result":{"response":[dict(id=i,score=s) for i in indices]}},2)
 
     def test_corrupt_artifacts(self):
         with tempfile.TemporaryDirectory() as d:

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Response
 
 from ..catalog import catalog
 from ..dependencies import HttpClient, Movies
-from ..integrations.openrouter import available, rerank
+from ..integrations.cloudflare import rerank, rerank_info
 from ..models import PersonalizedProfile, Profile
 from ..ranking import personalized, recommend
 
@@ -30,14 +30,14 @@ def home_picks(profile: PersonalizedProfile, response: Response):
 
 @router.post("/hybrid")
 def hybrid(profile: Profile):
-    return dict(recommend(profile), ai_available=available())
+    return dict(recommend(profile), **rerank_info())
 
 
 @router.post("/group")
 def group(profile: Profile):
     if not profile.partner_moods:
         raise HTTPException(422, "Select a second viewer's preferences")
-    return dict(recommend(profile, "group"), ai_available=available())
+    return dict(recommend(profile, "group"), **rerank_info())
 
 
 @router.post("/surprise")
@@ -47,7 +47,7 @@ def surprise(profile: Profile):
 
 @router.post("/compare")
 def compare(profile: Profile):
-    return dict(recommend(profile, "compare"), ai_available=available())
+    return dict(recommend(profile, "compare"), **rerank_info())
 
 
 @router.post("/rerank")

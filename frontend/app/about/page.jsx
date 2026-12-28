@@ -15,7 +15,7 @@ export default function About(){
     <p>In the <Link href="/compare">Recommendation Lab</Link>, <strong>For you</strong> combines your mood with your taste and viewer ratings. <strong>By mood</strong> focuses on how you want to feel. Choose a movie you like to see <strong>Similar stories</strong>.</p>
     <p>Open <strong>What matters most?</strong> to change your mix. For example, move the Hidden gems slider up to give lesser-known movies a better chance.</p>
     <h2>What happens when I compare with AI?</h2>
-    <p>If you confirm, an outside service takes a second look at up to 30 movies we’ve already picked. It receives movie details and a description of the kind of film you want. It keeps a record of that information.</p>
+    <p>If you confirm, Cloudflare Workers AI ranks up to 30 movies we’ve already picked. It receives movie details and a description of the kind of film you want.</p>
     <p>We leave out your current feelings, viewing history, saved lists and the movie you chose for similar stories. You can always return to your original picks.</p>
     <h2>Your lists and privacy</h2>
     <p>Your lists stay in this browser. To find matches, Cinewatch uses your choices, the movies you save or exclude and the kinds of films you like. Your quiz answers stay in this tab.</p>

@@ -135,7 +135,7 @@ export default function Picks({lab=false,surprise=false}) {
     const current=version.current;
     if(pending || busy) return;
     if(!result.ai_available) {say("AI comparison is unavailable right now. You can still explore your picks.");return;}
-    const key="ai.nemotron-3.5-rerank-8b."+result.catalog_version+"."+JSON.stringify(request);
+    const key="ai."+result.rerank_model+"."+result.catalog_version+"."+JSON.stringify(request);
     const hit=read(key,null,true);
     if(hit){setAI(hit);return;}
     if(!approved){setConfirmAI(true);return;}
@@ -188,7 +188,7 @@ export default function Picks({lab=false,surprise=false}) {
       <Link href="/surprise"><Dices size={17}/> Random pick</Link>
     </div>}
     {confirmAI&&<Dialog title="Compare with AI?" onDismiss={()=>setConfirmAI(false)}>
-      <p>An outside service will look at movie descriptions and the kind of film you want. It keeps a record of what we send.</p>
+      <p>Cloudflare Workers AI will compare up to 30 movie descriptions with the kind of film you want.</p>
       <p>We leave out your viewing history, saved lists and current feelings.</p>
       <form method="dialog" className="sheet-actions" onSubmit={e=>{if(e.nativeEvent.submitter?.value==="compare")requestAI(true);}}>
         <button className="secondary">Cancel</button>
