@@ -224,6 +224,9 @@ If a disconnected SSH session left a process running, use the [port conflict pro
 
 ## 8. Configure Nginx
 
+> [!CAUTION]
+> **Omit `server_name` when each app has its own Altare web port.** Keep the `listen` directive and `proxy_set_header Host $host`. Enter the custom hostname in [Altare’s Network → Domains panel](#10-connect-the-domain-and-enable-https).
+
 Keep deployment configuration outside the Git checkout. The command below creates a template and substitutes the assigned port before Nginx reads it. Run once on a fresh installation. Back up existing deployment files before replacing them.
 
 ```bash
@@ -256,7 +259,6 @@ http {
 
     server {
         listen 0.0.0.0:__WEB_PORT__;
-        server_name _;
         client_max_body_size 2m;
 
         proxy_set_header Host $host;
@@ -396,6 +398,8 @@ curl -fsS http://127.0.0.1:8000/health
 
 5. Save the record. Namecheap appends the parent domain. Omit the URL scheme, port and path from the target. If the DNS provider has an additional proxy, leave that record in DNS-only mode.
 6. In Altare, select **Check now**. Wait for **Active**. Check the certificate and application separately in step 11.
+
+If Altare says “Couldn’t set up the domain,” check the [Nginx configuration](#8-configure-nginx) and the selected web port. On this sandbox, domain setup succeeded after we removed the explicit `server_name`, restarted the sandbox and retried. We did not isolate which change resolved the error. A sandbox restart briefly interrupts SSH and every app on the server.
 
 References include [Namecheap's CNAME instructions](https://www.namecheap.com/support/knowledgebase/article.aspx/9646/2237/how-to-create-a-cname-record-for-your-domain/) and [Altare's HTTPS routing guide](https://docs.altare.gg/platform/connecting).
 
